@@ -98,11 +98,7 @@ final class NotchController {
         guard p.y <= screenFrame.maxY + 2 else { return false }
         let x = abs(p.x - screenFrame.midX), depth = screenFrame.maxY - p.y
         let size = model.islandSize
-        let bar = AppModel.tabBar, overBar = model.isOpen && x <= bar.width / 2 + margin
-        if x <= size.width / 2 + margin, depth <= size.height + margin { model.reach = 0; return true }
-        if overBar, depth <= size.height + AppModel.tabGap + bar.height + margin { model.reach = 0; return true }
-        // Clicking a tab that is shorter must not close the island under a pointer that did not move.
-        return overBar && depth <= model.reach + margin
+        return x <= size.width / 2 + margin && depth <= size.height + margin
     }
 
     /// Typing keeps the island open even when the pointer wanders off.
@@ -161,7 +157,6 @@ final class NotchController {
         watchdog?.invalidate(); watchdog = nil
         panel.makeFirstResponder(nil)
         model.closed()
-        model.reach = 0
         panel.ignoresMouseEvents = true
         guard panel.isKeyWindow else { return }
         // Hand the keyboard back to the user's app once the closing animation is over.

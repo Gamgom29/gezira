@@ -124,7 +124,8 @@ struct CameraView: View {
 
     var body: some View {
         let camera = model.camera
-        HStack(spacing: 10) {
+        HStack(spacing: 16) {
+            Spacer(minLength: 0)
             ZStack {
                 Color.card
                 switch camera.state {
@@ -141,6 +142,7 @@ struct CameraView: View {
             }
             .font(.system(size: 13, weight: .medium))
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .aspectRatio(16 / 10, contentMode: .fit)
             .accessibilityLabel("صورة الكاميرا")
 
             VStack(spacing: 12) {
@@ -162,6 +164,7 @@ struct CameraView: View {
             }
             .disabled(camera.state != .running).opacity(camera.state == .running ? 1 : 0.5)
             .frame(width: 96)
+            Spacer(minLength: 0)
         }
     }
 }

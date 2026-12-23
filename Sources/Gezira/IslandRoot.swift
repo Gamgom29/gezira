@@ -11,9 +11,9 @@ struct IslandRoot: View {
         let size = model.islandSize
         // Closed it must melt into the camera housing, so it is always black.
         let look = mode == .open ? model.prefs.look : .black
-        let shape = NotchShape(flare: mode == .open ? AppModel.flare : 6, radius: mode == .open ? 28 : 11)
+        let shape = NotchShape(flare: mode == .open ? AppModel.flare : 6, radius: mode == .open ? 34 : 11)
 
-        VStack(spacing: AppModel.tabGap) {
+        ZStack(alignment: .top) {
             ZStack(alignment: .top) {
                 switch mode {
                 case .idle: Color.clear
@@ -39,21 +39,14 @@ struct IslandRoot: View {
                 }
             }
             .overlay {
-                if model.prefs.horizon {
-                    HorizonLine(horizon: model.horizon, radius: mode == .open ? 28 : 11, isOpen: mode == .open, isCalling: model.isCalling)
-                        // On the prayer tab the line bends into the sun's path instead.
-                        .opacity(mode == .open && model.tab == .prayer ? 0 : 1)
-                        .animation(.easeOut(duration: 0.25), value: model.tab)
+                // Open, the scene has the horizon.
+                if model.prefs.horizon, mode != .open {
+                    HorizonLine(horizon: model.horizon, radius: 11, isCalling: model.isCalling).transition(.opacity)
                 }
             }
             .onDrop(of: [.fileURL], isTargeted: Bindable(model).isDropTargeted) { providers in
                 model.tab = .files
                 return FileDrop.load(providers) { model.add($0) }
-            }
-
-            if mode == .open {
-                TabBar(model: model)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -199,90 +192,34 @@ struct Artwork: View {
 private struct OpenIsland: View {
     let model: AppModel
     var body: some View {
-        VStack(spacing: 0) {
-            // The strip on both sides of the camera housing.
-            HStack(spacing: 6) {
-                IconButton(symbol: "gearshape.fill", label: "الإعدادات", frame: 26) { model.openSettings(.general) }
-                IconButton(symbol: model.isPinned ? "pin.fill" : "pin", label: model.isPinned ? "فك التثبيت" : "ثبّته مفتوح", frame: 26) { model.isPinned.toggle() }
-                    .foregroundStyle(model.isPinned ? model.sky : .ink2)
-                Spacer()
-                if let p = model.battery.percent {
-                    HStack(spacing: 5) {
-                        Image(systemName: model.battery.isPluggedIn ? "battery.100percent.bolt" : p > 60 ? "battery.75percent" : p > 20 ? "battery.50percent" : "battery.25percent")
-                        Text(verbatim: "\(p)%").monospacedDigit()
-                    }
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(model.battery.isPluggedIn ? Color.good : p <= 20 ? .bad : .ink2)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .foregroundStyle(Color.ink2)
-            .padding(.horizontal, 16)
-            .frame(height: model.notch.height)
-
+        ZStack(alignment: .top) {
+            SkyScene(model: model)
             Group {
                 switch model.tab {
                 case .home: HomeView(model: model)
                 case .prayer: PrayerPage(model: model)
-                case .calendar: CalendarView(model: model)
-                case .camera: CameraView(model: model)
-                case .games: GamesView(model: model)
                 case .media: MediaView(model: model)
                 case .focus: FocusView(model: model)
-                case .files: FilesView(model: model)
-                case .clipboard: ClipboardView(model: model)
-                case .monitor: MonitorView(monitor: model.monitor)
-                case .tools: ToolsView(model: model)
+                case .calendar: Ground(model: model) { CalendarView(model: model) }
+                case .camera: Ground(model: model) { CameraView(model: model) }
+                case .games: Ground(model: model) { GamesView(model: model) }
+                case .files, .clipboard: Ground(model: model) { FilesPage(model: model) }
+                case .tools, .monitor: Ground(model: model) { ToolsPage(model: model) }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 6)
-            .padding(.bottom, 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            NavStrip(model: model)
+        }
+    }
+}
+
+/// The room under a raised horizon.
+struct Ground<Content: View>: View {
+    let model: AppModel
+    @ViewBuilder let content: Content
+    var body: some View {
+        content
+            .padding(EdgeInsets(top: model.scene.horizon + 12, leading: 26, bottom: 16, trailing: 26))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-}
-
-private struct TabBar: View {
-    let model: AppModel
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(Tab.allCases, id: \.self) { TabButton(model: model, tab: $0) }
-        }
-        .padding(.horizontal, 5)
-        .frame(width: AppModel.tabBar.width, height: AppModel.tabBar.height)
-        .background(LookBackground(look: model.prefs.look))
-        .clipShape(Capsule())
-        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
-    }
-}
-
-private struct TabButton: View {
-    let model: AppModel
-    let tab: Tab
-    @State private var hovering = false
-
-    var body: some View {
-        let selected = model.tab == tab
-        Button { model.tab = tab } label: {
-            Image(systemName: tab.symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(selected ? model.sky : hovering ? .ink : .ink2)
-                .frame(maxWidth: .infinity).frame(height: 30)
-                .background(selected ? Color.raised : .clear, in: Capsule())
-                .overlay(alignment: .topTrailing) {
-                    if tab == .files, !model.files.isEmpty {
-                        Text("\(model.files.count)").font(.system(size: 9.5, weight: .bold)).monospacedDigit()
-                            .foregroundStyle(Color.onAccent).padding(.horizontal, 4).frame(minWidth: 15, minHeight: 15)
-                            .background(model.sky, in: Capsule()).offset(x: -3, y: -3)
-                    }
-                }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help(tab.title)
-        .accessibilityLabel(tab.title)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

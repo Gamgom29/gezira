@@ -1,91 +1,295 @@
 import GeziraCore
 import SwiftUI
 
+/// Today on the horizon: what is next, the prayers on the line and the tasks under it.
 struct HomeView: View {
     let model: AppModel
 
+    private func shows(_ w: HomeWidget) -> Bool { !model.prefs.hiddenWidgets.contains(w) }
+
     var body: some View {
-        let shown = HomeWidget.allCases.filter { !model.prefs.hiddenWidgets.contains($0) }
-        if shown.isEmpty {
-            Button("اختار اللي يظهر هنا من الإعدادات") { model.openSettings(.general) }.buttonStyle(IslandButtonStyle())
-        }
-        GeometryReader { geo in
-            let total = shown.reduce(0) { $0 + $1.weight }
-            let room = geo.size.width - 8 * CGFloat(max(0, shown.count - 1))
-            HStack(spacing: 8) {
-                ForEach(shown, id: \.self) { w in
-                    Group {
-                        switch w {
-                        case .habits: HabitsCard(model: model)
-                        case .tasks: TasksCard(model: model)
-                        case .worship: WorshipCard(model: model)
-                        case .clock: Card { ClockFace(prefs: model.prefs, date: model.now, sky: model.sky) }
-                        case .music: MiniPlayer(model: model)
-                        }
-                    }
-                    .frame(width: room * w.weight / total)
+        if model.showsWeek {
+            Ground(model: model) { WeekView(model: model) }
+        } else {
+            let line = model.scene.horizon
+            ZStack(alignment: .top) {
+                HStack(alignment: .top) {
+                    if shows(.worship) { NextPrayer(model: model) }
+                    Spacer()
+                    if shows(.clock) { ClockFace(prefs: model.prefs, date: model.now, sky: model.sky).frame(height: 84).fixedSize(horizontal: true, vertical: false) }
+                }
+                .padding(.horizontal, 30).padding(.top, model.notch.height + 14)
+                DayTrack(model: model, line: line, showsTasks: shows(.tasks))
+                Below(model: model, line: line) {
+                    if shows(.music) { NowPlaying(model: model) }
+                    if shows(.habits) { HabitDots(model: model) }
+                    IconButton(symbol: "chart.xyaxis.line", label: "الأسبوع", size: 13, frame: 28) { model.showsWeek = true }
                 }
             }
         }
     }
 }
 
-// MARK: Habits
+/// The big words in the sky.
+struct Hero: View {
+    let title: String
+    let detail: String
+    var size: CGFloat = 36
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.system(size: size, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(verbatim: detail).font(.system(size: 15, weight: .medium)).foregroundStyle(Color.ink2).monospacedDigit().lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
 
-struct HabitsCard: View {
+private struct NextPrayer: View {
     let model: AppModel
     var body: some View {
-        let r = model.records, week = DayKey.last(7, endingAt: model.now)
-        Card {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    CardTitle("العادات", "checkmark.seal.fill")
-                    Spacer()
-                    Text(verbatim: "\(r.habits.filter { r.habitProgress($0, model.today) >= 1 }.count)/\(r.habits.count)")
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink2).monospacedDigit()
-                }
-                if r.habits.isEmpty {
-                    Button("ضيف عادة") { model.openSettings(.habits) }.buttonStyle(IslandButtonStyle())
-                        .font(.system(size: 12, weight: .semibold)).frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 3) {
-                            ForEach(r.habits) { h in row(h, week) }
-                        }
-                    }
-                }
-            }
+        if model.isCalling, let p = model.schedule.today.moments.last(where: { $0.date <= model.sunTime.addingTimeInterval(59) }) {
+            Hero(title: "حان وقت \(p.name)", detail: model.clock(p.date))
+        } else {
+            Hero(title: model.next.name, detail: model.timeToNext)
         }
     }
+}
 
-    private func row(_ h: Habit, _ week: [String]) -> some View {
-        let r = model.records, color = Color(hex: h.color)
-        let done = r.habitProgress(h, model.today), streak = r.habitStreak(h, today: model.now)
-        return HStack(spacing: 8) {
-            Button { model.records.tapHabit(h, model.today) } label: {
-                ZStack {
-                    Circle().fill(done >= 1 ? color : color.opacity(0.18))
-                    if done < 1 { ProgressRing(value: done, color: color, width: 2.5) }
-                    Image(systemName: done >= 1 ? "checkmark" : h.symbol).font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(done >= 1 ? .black : color)
-                }
-                .frame(width: 31, height: 31).contentShape(Circle())
+/// Prayer names and times under their marks on the line.
+struct PrayerLabels: View {
+    let model: AppModel
+    let line: CGFloat
+    var body: some View {
+        let axis = model.axis
+        ForEach(model.schedule.today.moments, id: \.prayer) { m in
+            let isNext = m == model.next
+            VStack(spacing: 0) {
+                Text(m.name).font(.system(size: 12.5, weight: isNext ? .bold : .medium)).foregroundStyle(isNext ? m.prayer.sky : .ink)
+                Text(verbatim: model.clock(m.date, suffix: false)).font(.system(size: 11.5, weight: .medium)).monospacedDigit().foregroundStyle(isNext ? m.prayer.sky : .ink2)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(h.name).accessibilityValue("\(r.habitCount(h, model.today)) من \(h.target)")
-            VStack(alignment: .leading, spacing: 0) {
-                Text(h.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                HStack(spacing: 4) {
-                    Text(verbatim: "\(r.habitCount(h, model.today))/\(h.target)").monospacedDigit()
-                    if streak > 0 { Label("\(streak)", systemImage: "flame.fill").labelStyle(TightLabel()).foregroundStyle(color) }
-                }
-                .font(.system(size: 10.5, weight: .medium)).foregroundStyle(Color.ink2)
-            }
-            Spacer(minLength: 4)
-            WeekChart(values: week.map { r.habitProgress(h, $0) }, days: week, style: model.prefs.chartStyle, color: color)
-                .frame(width: 84, height: 35)
+            .fixedSize().position(x: axis.x(Double(AppModel.minute(m.date))), y: line + 24)
+            .accessibilityElement(children: .combine)
         }
-        .frame(height: 37)
+    }
+}
+
+// MARK: Tasks on the line
+
+private struct DayTrack: View {
+    let model: AppModel
+    let line: CGFloat
+    let showsTasks: Bool
+
+    var body: some View {
+        let axis = model.axis, tasks = DayPlan(model: model, axis: axis)
+        ZStack(alignment: .topLeading) {
+            if showsTasks {
+                Color.clear.frame(height: 102).contentShape(Rectangle()).gesture(pick(axis)).offset(y: line - 6)
+                    .help("اضغط على أي ساعة، أو اسحب على مدة، وضيف تاسك")
+            }
+            PrayerLabels(model: model, line: line).allowsHitTesting(false)
+            if showsTasks {
+                if let d = model.draft {
+                    let right = axis.x(Double(d.start)), left = axis.x(Double(d.end))
+                    RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.task.opacity(0.2))
+                        .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.task, style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])) }
+                        .frame(width: max(8, right - left), height: 24).offset(x: left, y: line + 45).allowsHitTesting(false)
+                }
+                ForEach(tasks.placed, id: \.task.id) { p in
+                    TaskBlock(model: model, task: p.task, width: p.width, visible: p.visible)
+                        .offset(x: p.right - p.visible, y: line + 45 + CGFloat(p.row) * 27)
+                }
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func pick(_ axis: DayAxis) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { g in
+                func snap(_ x: CGFloat) -> Int { Int((axis.minute(at: x) / 15).rounded()) * 15 }
+                let a = snap(g.startLocation.x), b = snap(g.location.x)
+                let start = min(a, b, 1425)
+                model.draft = TaskDraft(start: start, end: min(1440, a == b ? start + 60 : max(a, b)))
+            }
+            .onEnded { _ in model.wantsTaskField += 1 }
+    }
+}
+
+struct TaskDraft: Equatable { var start: Int; var end: Int }
+
+/// Which of today's tasks fit under the line, and where.
+@MainActor
+struct DayPlan {
+    struct Placed { let task: TaskItem; let right, width, visible: CGFloat; let row: Int }
+    let placed: [Placed]
+    /// Without a time, late, or with no room left under the line.
+    let rest: [TaskItem]
+
+    init(model: AppModel, axis: DayAxis) {
+        let all = model.records.tasks(for: model.today)
+        let timed = all.filter { $0.day == model.today && $0.start != nil && $0.end != nil }.sorted { $0.start! < $1.start! }
+        let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        let sizes = timed.map { t -> (right: CGFloat, width: CGFloat, visible: CGFloat) in
+            let right = axis.x(Double(t.start!)), width = max(6, right - axis.x(Double(max(t.end!, t.start! + 5))))
+            let text = (t.title as NSString).size(withAttributes: [.font: font]).width + 20
+            return (right, width, max(width, min(text, 150)))
+        }
+        let rows = GeziraCore.rows(for: sizes.map { Double($0.right - $0.visible)...Double($0.right) }, count: 2)
+        placed = zip(timed, zip(sizes, rows)).compactMap { t, p in p.1.map { Placed(task: t, right: p.0.right, width: p.0.width, visible: p.0.visible, row: $0) } }
+        let shown = Set(placed.map(\.task.id))
+        rest = all.filter { !shown.contains($0.id) }
+    }
+}
+
+private struct TaskBlock: View {
+    let model: AppModel
+    let task: TaskItem
+    /// The task's real length, and the room its title takes when it is shorter.
+    let width, visible: CGFloat
+    @State private var hovering = false
+
+    var body: some View {
+        let active = task.isActive(on: model.today, minute: model.minuteOfDay), color = active ? Color.good : .task
+        Button { model.toggleTask(task) } label: {
+            ZStack(alignment: .leading) {
+                UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 2, bottomTrailingRadius: 7, topTrailingRadius: 7, style: .continuous)
+                    .fill(color.opacity(task.isDone ? 0.12 : active ? 0.42 : 0.26)).frame(width: width)
+                Rectangle().fill(color).frame(width: 2.5)
+                Text(task.title).font(.system(size: 12, weight: .semibold)).lineLimit(1).strikethrough(task.isDone).padding(.leading, 9).padding(.trailing, 5)
+            }
+            .frame(width: visible, height: 24, alignment: .leading)
+            .opacity(task.isDone ? 0.55 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .trailing) {
+            if hovering {
+                Button { model.removeTask(task) } label: { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).frame(width: 17, height: 17).background(.black.opacity(0.65), in: Circle()).foregroundStyle(.white).contentShape(Circle()) }
+                    .buttonStyle(.plain).padding(.trailing, 3).accessibilityLabel("امسح")
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .onHover { hovering = $0 }
+        .contextMenu { Button("امسح", role: .destructive) { model.removeTask(task) } }
+        .help(task.title + "\n" + (AppModel.timeRange(task) ?? ""))
+        .accessibilityLabel(task.title).accessibilityValue(task.isDone ? "خلصت" : AppModel.timeRange(task) ?? "")
+    }
+}
+
+// MARK: The row at the bottom
+
+private struct Below<End: View>: View {
+    let model: AppModel
+    let line: CGFloat
+    @ViewBuilder let end: End
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if !model.prefs.hiddenWidgets.contains(.tasks) {
+                TaskField(model: model)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) { ForEach(DayPlan(model: model, axis: model.axis).rest) { chip($0) } }
+                }
+            } else { Spacer() }
+            end
+        }
+        .frame(height: 30)
+        .padding(.horizontal, 26).padding(.top, line + 106)
+    }
+
+    private func chip(_ t: TaskItem) -> some View {
+        let isLate = t.day < model.today
+        return Button { model.toggleTask(t) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(t.isDone ? Color.good : isLate ? .bad : .ink2)
+                Text(t.title).lineLimit(1).strikethrough(t.isDone).foregroundStyle(t.isDone ? Color.ink2 : .ink)
+            }
+            .font(.system(size: 12.5, weight: .medium)).fixedSize().frame(height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu { Button("امسح", role: .destructive) { model.removeTask(t) } }
+        .help(isLate ? "متأخرة من يوم تاني" : AppModel.timeRange(t) ?? t.title)
+        .accessibilityValue(t.isDone ? "خلصت" : isLate ? "متأخرة" : "لسه")
+    }
+}
+
+private struct TaskField: View {
+    let model: AppModel
+    @State private var title = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            IconButton(symbol: model.draft == nil ? "clock" : "clock.fill", label: model.draft == nil ? "حط وقت للتاسك" : "من غير وقت", frame: 24) {
+                if model.draft == nil { let s = min(1380, (model.minuteOfDay + 29) / 30 * 30); model.draft = TaskDraft(start: s, end: s + 30); focused = true }
+                else { model.draft = nil }
+            }
+            .foregroundStyle(model.draft == nil ? Color.ink2 : .task)
+            if model.draft != nil {
+                DatePicker("من", selection: time(\.start), displayedComponents: .hourAndMinute).labelsHidden().datePickerStyle(.field).fixedSize()
+                Text(verbatim: "–").foregroundStyle(Color.ink2)
+                DatePicker("إلى", selection: time(\.end), displayedComponents: .hourAndMinute).labelsHidden().datePickerStyle(.field).fixedSize()
+            }
+            TextField(model.draft == nil ? "تاسك جديدة، أو اضغط على ساعة في الخط" : "اكتبها واضغط Enter", text: $title)
+                .textFieldStyle(.plain).focused($focused).font(.system(size: 12.5)).onSubmit(add)
+        }
+        .padding(.leading, 3).padding(.trailing, 10)
+        .frame(width: model.draft == nil ? 290 : 400, height: 28)
+        .background(Color.raised, in: Capsule())
+        .onChange(of: model.wantsTaskField) { focused = true }
+        .onDisappear { model.draft = nil }
+    }
+
+    private func time(_ part: WritableKeyPath<TaskDraft, Int>) -> Binding<Date> {
+        let day = DayKey.calendar.startOfDay(for: model.now)
+        return Binding { day.addingTimeInterval(Double(model.draft?[keyPath: part] ?? 0) * 60) } set: { model.draft?[keyPath: part] = AppModel.minute($0) }
+    }
+
+    private func add() {
+        let d = model.draft
+        model.addTask(title, start: d?.start, end: d.map { $0.end > $0.start ? $0.end : min(1440, $0.start + 30) })
+        title = ""
+        model.draft = nil
+        focused = true
+    }
+}
+
+// MARK: Habits
+
+/// Today's habits as small rings to tap.
+private struct HabitDots: View {
+    let model: AppModel
+    var body: some View {
+        let r = model.records
+        if r.habits.isEmpty {
+            Button("ضيف عادة") { model.openSettings(.habits) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) { ForEach(r.habits) { HabitRing(model: model, habit: $0, side: 28) } }
+            }
+            .frame(width: CGFloat(min(5, r.habits.count)) * 35 - 7)
+        }
+    }
+}
+
+private struct HabitRing: View {
+    let model: AppModel
+    let habit: Habit
+    let side: CGFloat
+    var body: some View {
+        let r = model.records, color = Color(hex: habit.color), done = r.habitProgress(habit, model.today), streak = r.habitStreak(habit, today: model.now)
+        Button { model.records.tapHabit(habit, model.today) } label: {
+            ZStack {
+                Circle().fill(done >= 1 ? color : color.opacity(0.22))
+                if done < 1 { ProgressRing(value: done, color: color, width: 2.5) }
+                Image(systemName: done >= 1 ? "checkmark" : habit.symbol).font(.system(size: side * 0.4, weight: .bold)).foregroundStyle(done >= 1 ? .black : .ink)
+            }
+            .frame(width: side, height: side).contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("\(habit.name): \(r.habitCount(habit, model.today)) من \(habit.target)" + (streak > 0 ? "، \(streak) يوم ورا بعض" : ""))
+        .accessibilityLabel(habit.name).accessibilityValue("\(r.habitCount(habit, model.today)) من \(habit.target)")
     }
 }
 
@@ -93,285 +297,143 @@ struct TightLabel: LabelStyle {
     func makeBody(configuration: Configuration) -> some View { HStack(spacing: 1) { configuration.icon; configuration.title } }
 }
 
-/// Ring with today's share, the week's average, and the week's line.
-private struct Progress: View {
-    let today: Double
-    let week: [Double]
+// MARK: The week
+
+private struct WeekView: View {
+    let model: AppModel
+    var body: some View {
+        let r = model.records, week = DayKey.last(7, endingAt: model.now), style = model.prefs.chartStyle
+        HStack(alignment: .top, spacing: 24) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("العادات").font(.system(size: 15, weight: .bold))
+                    Spacer()
+                    Button("العادات والأهداف") { model.openSettings(.habits) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                }
+                ScrollView(showsIndicators: false) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], spacing: 10) { ForEach(r.habits) { row($0, week) } }
+                }
+            }
+            Rule()
+            ForEach([("التاسكس", Color.task, week.map(r.taskProgress)), ("الصلاة", model.sky, week.map(r.worshipProgress))], id: \.0) { name, color, values in
+                WeekSummary(name: name, values: values, days: week, color: color, style: style).frame(width: 150)
+            }
+            VStack {
+                Button("النهارده") { model.showsWeek = false }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                Spacer()
+            }
+        }
+    }
+
+    private func row(_ h: Habit, _ week: [String]) -> some View {
+        let r = model.records, color = Color(hex: h.color), streak = r.habitStreak(h, today: model.now)
+        return HStack(spacing: 10) {
+            HabitRing(model: model, habit: h, side: 34)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(h.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(verbatim: "\(r.habitCount(h, model.today))/\(h.target)").monospacedDigit()
+                    if streak > 0 { Label("\(streak)", systemImage: "flame.fill").labelStyle(TightLabel()).foregroundStyle(color) }
+                }
+                .font(.system(size: 11.5, weight: .medium)).foregroundStyle(Color.ink2)
+            }
+            Spacer(minLength: 4)
+            WeekChart(values: week.map { r.habitProgress(h, $0) }, days: week, style: model.prefs.chartStyle, color: color).frame(width: 110, height: 42)
+        }
+        .frame(height: 46)
+    }
+}
+
+/// Today's share, the week's average and the week's chart.
+struct WeekSummary: View {
+    let name: String
+    let values: [Double]
     let days: [String]
     let color: Color
     let style: ChartStyle
     var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 7) {
-                ProgressRing(value: today, color: color, width: 6).frame(width: 40, height: 40)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: "\(Int((today * 100).rounded()))%").font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(color)
-                    Text(verbatim: "الأسبوع \u{2066}\(Int((week.reduce(0, +) / Double(max(1, week.count)) * 100).rounded()))%\u{2069}").font(.system(size: 10)).foregroundStyle(Color.ink2)
-                }
-                .monospacedDigit().fixedSize()
-            }
-            WeekChart(values: week, days: days, style: style, color: color)
-        }
-        .frame(width: 112)
-    }
-}
-
-// MARK: Tasks
-
-struct TasksCard: View {
-    let model: AppModel
-    @State private var title = ""
-    @State private var timed = false
-    @State private var from = Date()
-    @State private var to = Date()
-    @State private var hovered: UUID?
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        let r = model.records, list = r.tasks(for: model.today), week = DayKey.last(7, endingAt: model.now)
-        let mine = list.filter { $0.day == model.today }
-        Card {
-            VStack(spacing: 7) {
-                HStack(spacing: 7) {
-                    if !timed { CardTitle("تاسكس النهارده", "checklist").fixedSize() }
-                    IconButton(symbol: timed ? "clock.fill" : "clock", label: timed ? "من غير وقت" : "حط وقت للتاسك", frame: 24) {
-                        timed.toggle()
-                        if timed { from = nextHalfHour(); to = from.addingTimeInterval(1800); focused = true }
-                    }
-                    .foregroundStyle(timed ? Color.task : .ink2)
-                    if timed {
-                        DatePicker("من", selection: $from, displayedComponents: .hourAndMinute).labelsHidden().datePickerStyle(.field).fixedSize()
-                        Text(verbatim: "–").foregroundStyle(Color.ink2)
-                        DatePicker("إلى", selection: $to, displayedComponents: .hourAndMinute).labelsHidden().datePickerStyle(.field).fixedSize()
-                    }
-                    TextField("تاسك جديدة، واضغط Enter", text: $title)
-                        .textFieldStyle(.plain).focused($focused).font(.system(size: 12))
-                        .padding(.horizontal, 9).frame(height: 25)
-                        .background(Color.raised, in: Capsule())
-                        .onSubmit(add)
-                    Text(verbatim: "\(mine.filter(\.isDone).count)/\(mine.count)").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink2).monospacedDigit()
-                }
-                HStack(spacing: 12) {
-                    if list.isEmpty {
-                        Text("يومك فاضي. اكتب أول تاسك فوق.").font(.system(size: 12)).foregroundStyle(Color.ink2)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        ScrollView(showsIndicators: false) {
-                            VStack(spacing: 2) { ForEach(list) { row($0) } }
-                        }
-                    }
-                    Progress(today: r.taskProgress(model.today), week: week.map(r.taskProgress), days: week, color: .task, style: model.prefs.chartStyle)
-                }
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(.system(size: 15, weight: .bold))
+            Text(verbatim: "النهارده \u{2066}\(percent(values.last ?? 0))\u{2069}، والأسبوع \u{2066}\(percent(values.reduce(0, +) / Double(max(1, values.count))))\u{2069}")
+                .font(.system(size: 11.5)).foregroundStyle(Color.ink2).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            WeekChart(values: values, days: days, style: style, color: color).frame(maxHeight: .infinity)
         }
     }
-
-    private func row(_ t: TaskItem) -> some View {
-        let active = t.isActive(on: model.today, minute: model.minuteOfDay)
-        return HStack(spacing: 7) {
-            Button { model.toggleTask(t) } label: {
-                Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle").font(.system(size: 14))
-                    .foregroundStyle(t.isDone ? Color.good : .ink).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityLabel(t.isDone ? "رجّعها" : "خلصت").accessibilityValue(t.title)
-            if let range = AppModel.timeRange(t) {
-                Text(verbatim: range).font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(active ? Color.good : .ink2).fixedSize()
-            } else if t.day < model.today {
-                Text("متأخرة").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.bad)
-            }
-            Text(t.title).font(.system(size: 12.5, weight: .medium)).lineLimit(1).strikethrough(t.isDone).foregroundStyle(t.isDone ? Color.ink2 : .ink)
-            Spacer(minLength: 0)
-            if hovered == t.id { IconButton(symbol: "xmark", label: "امسح", size: 9, frame: 20) { model.removeTask(t) }.foregroundStyle(Color.ink2) }
-        }
-        .padding(.horizontal, 6).frame(height: 27)
-        .background(active ? Color.good.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .contentShape(Rectangle())
-        .onHover { hovered = $0 ? t.id : hovered == t.id ? nil : hovered }
-        .contextMenu { Button("امسح", role: .destructive) { model.removeTask(t) } }
-        .help(t.title)
-    }
-
-    private func add() {
-        func minute(_ d: Date) -> Int { let c = DayKey.calendar.dateComponents([.hour, .minute], from: d); return c.hour! * 60 + c.minute! }
-        model.addTask(title, start: timed ? minute(from) : nil, end: timed ? minute(to) : nil)
-        title = ""
-        if timed { let length = to.timeIntervalSince(from); from = to; to = from.addingTimeInterval(length > 0 ? length : 1800) }
-        focused = true
-    }
-
-    private func nextHalfHour() -> Date {
-        Date(timeIntervalSince1970: (model.now.timeIntervalSince1970 / 1800).rounded(.up) * 1800)
-    }
-}
-
-// MARK: Worship
-
-struct WorshipCard: View {
-    let model: AppModel
-
-    var body: some View {
-        let r = model.records, day = model.today, week = DayKey.last(7, endingAt: model.now), sky = model.sky
-        Card {
-            VStack(spacing: 7) {
-                HStack(spacing: 6) {
-                    Text(verbatim: "\(model.next.name) \(model.timeToNext)").font(.system(size: 12, weight: .bold)).foregroundStyle(sky).fixedSize()
-                    Text(verbatim: "الرواتب \(r.sunnahRakaas(day))/12").font(.system(size: 11)).foregroundStyle(Color.ink2).monospacedDigit().fixedSize()
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 5) { ForEach(r.extras) { chip($0) } }
-                    }
-                }
-                .frame(height: 24)
-                HStack(spacing: 12) {
-                    HStack(alignment: .top, spacing: 4) {
-                        column("الفجر", model.schedule.today[.fajr], Prayer.fajr.recordID, .fajr)
-                        column("الضحى", duha, Records.duha, nil)
-                        column(model.schedule.today.moments[Prayer.dhuhr.rawValue].name, model.schedule.today[.dhuhr], Prayer.dhuhr.recordID, .dhuhr)
-                        column("العصر", model.schedule.today[.asr], Prayer.asr.recordID, .asr)
-                        column("المغرب", model.schedule.today[.maghrib], Prayer.maghrib.recordID, .maghrib)
-                        column("العشاء", model.schedule.today[.isha], Prayer.isha.recordID, .isha)
-                    }
-                    Progress(today: r.worshipProgress(day), week: week.map(r.worshipProgress), days: week, color: sky, style: model.prefs.chartStyle)
-                }
-            }
-        }
-    }
-
-    /// Duha starts about a quarter of an hour after sunrise.
-    private var duha: Date { model.schedule.today[.sunrise].addingTimeInterval(15 * 60) }
-
-    private func chip(_ e: ExtraWorship) -> some View {
-        let on = model.records.isDone(e.id, model.today)
-        return Button { model.records.toggleWorship(e.id, model.today) } label: {
-            HStack(spacing: 4) {
-                Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? model.sky : .ink2)
-                Text(e.name)
-            }
-            .font(.system(size: 11, weight: .semibold)).padding(.horizontal, 8).frame(height: 23)
-            .background(Color.raised, in: Capsule()).contentShape(Capsule())
-        }
-        .buttonStyle(.plain).accessibilityAddTraits(.isToggle).accessibilityValue(on ? "خلصت" : "لسه")
-    }
-
-    private func column(_ name: String, _ time: Date, _ id: String, _ prayer: Prayer?) -> some View {
-        let on = model.records.isDone(id, model.today), isNext = prayer != nil && model.next.prayer == prayer && model.next.date == time
-        return VStack(spacing: 4) {
-            Button { model.records.toggleWorship(id, model.today) } label: {
-                VStack(spacing: 3) {
-                    Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 15, weight: .medium)).foregroundStyle(on ? model.sky : .ink)
-                    Text(name).font(.system(size: 11, weight: .semibold)).foregroundStyle(isNext ? model.sky : .ink)
-                    Text(verbatim: model.clock(time, suffix: false)).font(.system(size: 11, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(Color.ink2)
-                }
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity).frame(height: 63)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityAddTraits(.isToggle).accessibilityValue(on ? "صليتها" : "لسه")
-            HStack(spacing: 2) {
-                ForEach(Sunnah.all.filter { $0.prayer == prayer }) { s in
-                    let done = model.records.isDone(s.id, model.today)
-                    Button { model.records.toggleWorship(s.id, model.today) } label: {
-                        Text(verbatim: "+\(s.rakaas)").font(.system(size: 10, weight: .bold)).monospacedDigit()
-                            .foregroundStyle(done ? Color.onAccent : .ink2)
-                            .frame(maxWidth: 26).frame(height: 18).background(done ? model.sky : .raised, in: Capsule()).contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain).help(s.name).accessibilityLabel(s.name).accessibilityValue(done ? "خلصت" : "لسه")
-                }
-            }
-            .frame(height: 18)
-        }
-    }
+    private func percent(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
 }
 
 // MARK: Prayer page
 
+/// The same horizon, with every prayer and its sunnah to tick under its own time.
 struct PrayerPage: View {
     let model: AppModel
+
     var body: some View {
-        GeometryReader { geo in
-            HStack(spacing: 8) {
-                WorshipCard(model: model).frame(width: geo.size.width * 0.46)
-                Card { PrayerView(model: model) }
+        let line = model.scene.horizon, r = model.records, day = model.today, week = DayKey.last(7, endingAt: model.now)
+        ZStack(alignment: .top) {
+            HStack(alignment: .top) {
+                NextPrayer(model: model)
+                Spacer()
+                WeekSummary(name: model.city.name, values: week.map(r.worshipProgress), days: week, color: model.sky, style: model.prefs.chartStyle)
+                    .frame(width: 170, height: 104)
             }
+            .padding(.horizontal, 30).padding(.top, model.notch.height + 14)
+
+            ZStack(alignment: .topLeading) {
+                PrayerLabels(model: model, line: line)
+                ForEach(Prayer.obligatory, id: \.self) { p in ticks(p.recordID, p.name, p).position(x: x(model.schedule.today[p]), y: line + 69) }
+                VStack(spacing: 0) {
+                    Text("الضحى").font(.system(size: 12.5, weight: .medium))
+                    Text(verbatim: "بعد \u{2066}\(model.clock(duha, suffix: false))\u{2069}").font(.system(size: 11.5)).foregroundStyle(Color.ink2).monospacedDigit()
+                }
+                .fixedSize().position(x: duhaX, y: line + 24)
+                ticks(Records.duha, "الضحى", nil).position(x: duhaX, y: line + 69)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+
+            HStack(spacing: 16) {
+                Text(verbatim: "الرواتب \(r.sunnahRakaas(day)) من 12").font(.system(size: 12.5, weight: .semibold)).monospacedDigit().fixedSize()
+                ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 16) { ForEach(r.extras) { extra($0) } } }
+            }
+            .frame(height: 28).padding(.horizontal, 30).padding(.top, line + 108)
         }
     }
-}
 
-/// The day as the sun's path: Fajr and Isha sit below the horizon, Dhuhr near the top.
-struct PrayerView: View {
-    let model: AppModel
-    @State private var rise = 0.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Duha starts about a quarter of an hour after sunrise; its place is the middle of the morning.
+    private var duha: Date { model.schedule.today[.sunrise].addingTimeInterval(15 * 60) }
+    private var duhaX: CGFloat { (x(model.schedule.today[.sunrise]) + x(model.schedule.today[.dhuhr])) / 2 }
+    private func x(_ d: Date) -> CGFloat { model.axis.x(Double(AppModel.minute(d))) }
 
-    var body: some View {
-        SunArc(model: model, rise: rise)
-            .onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.8, dampingFraction: 0.78).delay(0.12)) { rise = 1 } }
-    }
-}
-
-/// `rise` 0 is the flat line under the notch, 1 the sun's full path.
-private struct SunArc: View, Animatable {
-    let model: AppModel
-    var rise: Double
-    var animatableData: Double { get { rise } set { rise = newValue } }
-
-    var body: some View {
-        let day = model.schedule.today, next = model.next
-        VStack(alignment: .leading, spacing: 0) {
-            CardTitle(model.city.name, "location.fill")
-            GeometryReader { geo in
-                let sun = SunPath(day: day, size: CGSize(width: geo.size.width, height: geo.size.height - 34), rise: rise)
-                ZStack {
-                    Path { p in
-                        p.move(to: CGPoint(x: 0, y: sun.horizon))
-                        p.addLine(to: CGPoint(x: geo.size.width, y: sun.horizon))
-                    }.stroke(Color.track, style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-                    sun.path(to: day[.isha]).stroke(Color.track, lineWidth: 2)
-                    sun.path(to: model.now)
-                        .stroke(LinearGradient(colors: Prayer.allCases.map(\.sky), startPoint: .trailing, endPoint: .leading),
-                                style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    ForEach(day.moments, id: \.prayer) { m in
-                        let point = sun.point(m.date), isNext = m == next
-                        Circle().fill(m.date <= model.now || isNext ? m.prayer.sky : Color.ink2).frame(width: 7, height: 7).position(point)
-                        VStack(spacing: 1) {
-                            Text(m.name).font(.system(size: 11, weight: isNext ? .bold : .medium))
-                            Text(verbatim: model.clock(m.date, suffix: false)).font(.system(size: 11, weight: .medium, design: .rounded)).monospacedDigit()
-                        }
-                        .foregroundStyle(isNext ? m.prayer.sky : m.prayer == .sunrise ? .ink2 : .ink)
-                        .fixedSize().position(x: point.x, y: geo.size.height - 14)
-                        .accessibilityElement(children: .combine)
+    private func ticks(_ id: String, _ name: String, _ prayer: Prayer?) -> some View {
+        let on = model.records.isDone(id, model.today)
+        return VStack(spacing: 5) {
+            Button { model.records.toggleWorship(id, model.today) } label: {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 23, weight: .regular)).foregroundStyle(on ? model.sky : .ink)
+                    .frame(width: 60, height: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel(name).accessibilityAddTraits(.isToggle).accessibilityValue(on ? "صليتها" : "لسه")
+            HStack(spacing: 3) {
+                ForEach(Sunnah.all.filter { prayer != nil && $0.prayer == prayer }) { s in
+                    let done = model.records.isDone(s.id, model.today)
+                    Button { model.records.toggleWorship(s.id, model.today) } label: {
+                        Text(verbatim: "+\(s.rakaas)").font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(done ? Color.onAccent : .ink)
+                            .frame(width: 28, height: 19).background(done ? model.sky : .raised, in: Capsule()).contentShape(Capsule())
                     }
-                    if model.now >= day[.fajr], model.now <= day[.isha] {
-                        Circle().fill(Color.ink).frame(width: 13, height: 13).shadow(color: model.sky, radius: 7).position(sun.point(model.now))
-                    }
+                    .buttonStyle(.plain).help(s.name).accessibilityLabel(s.name).accessibilityValue(done ? "خلصت" : "لسه")
                 }
             }
-            // Points are computed right to left already.
-            .environment(\.layoutDirection, .leftToRight)
+            .frame(height: 19)
         }
-    }
-}
-
-private struct SunPath {
-    let day: PrayerDay
-    let size: CGSize
-    let rise: Double
-    private let inset: CGFloat = 22
-    var horizon: CGFloat { size.height * 0.72 }
-
-    func point(_ date: Date) -> CGPoint {
-        let f = date.timeIntervalSince(day[.fajr]) / day[.isha].timeIntervalSince(day[.fajr])
-        let s = date.timeIntervalSince(day[.sunrise]) / day[.maghrib].timeIntervalSince(day[.sunrise])
-        return CGPoint(x: size.width - inset - (size.width - 2 * inset) * f, y: horizon - sin(.pi * s) * (horizon - 8) * rise)
+        .environment(\.layoutDirection, .rightToLeft)
     }
 
-    func path(to end: Date) -> Path {
-        Path { p in
-            let total = min(end, day[.isha]).timeIntervalSince(day[.fajr])
-            guard total > 0 else { return }
-            p.move(to: point(day[.fajr]))
-            for i in 1...80 { p.addLine(to: point(day[.fajr].addingTimeInterval(total * Double(i) / 80))) }
+    private func extra(_ e: ExtraWorship) -> some View {
+        let on = model.records.isDone(e.id, model.today)
+        return Button { model.records.toggleWorship(e.id, model.today) } label: {
+            HStack(spacing: 5) { Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? model.sky : .ink2); Text(e.name) }
+                .font(.system(size: 12.5, weight: .medium)).fixedSize().frame(height: 28).contentShape(Rectangle())
         }
+        .buttonStyle(.plain).accessibilityAddTraits(.isToggle).accessibilityValue(on ? "خلصت" : "لسه")
     }
 }
 

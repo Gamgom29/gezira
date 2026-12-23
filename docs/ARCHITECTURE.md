@@ -11,7 +11,7 @@ mouse ──▶ NotchController ──▶ AppModel ──▶ IslandRoot (SwiftUI
 
 ## The two targets
 
-- **`GeziraCore`** has no interface and is covered by tests: prayer times, the sun's position on the line, timers, habits and tasks, games, lyrics and YouTube parsing.
+- **`GeziraCore`** has no interface and is covered by tests: prayer times, the sun's position on the line, the colours of the sky, the day's axis, timers, habits and tasks, games, lyrics and YouTube parsing.
 - **`Gezira`** is the app.
 
 ## Main pieces
@@ -20,9 +20,10 @@ mouse ──▶ NotchController ──▶ AppModel ──▶ IslandRoot (SwiftUI
 |---|---|
 | `NotchController.swift` | Owns the window, finds the notch, decides when to open and close |
 | `AppModel.swift` | All state, the one-second tick, alerts, saving |
-| `IslandRoot.swift` | The shape, the closed states, the tab bar |
-| `HorizonLine.swift` | The line of sky, sun and moon |
-| `HomeView`, `MediaViews`, `UtilityViews`, `CalendarService`, `CameraService`, `GamesView` | The tabs |
+| `IslandRoot.swift` | The shape, the closed states, the open page |
+| `SkyScene.swift` | The open island's sky, horizon and sun, and the words beside the notch |
+| `HorizonLine.swift` | The line under the closed notch |
+| `HomeView`, `MediaViews`, `UtilityViews`, `CalendarService`, `CameraService`, `GamesView` | The pages |
 | `SettingsWindow.swift`, `Preferences.swift` | Settings and how they are stored |
 
 ## Opening and closing
@@ -34,6 +35,12 @@ The size of the notch comes from `NSScreen`: the safe area gives its height, and
 ## Prayer times and the line
 
 `PrayerDay` computes the sun's position for the city and the date, then the moment it reaches the angle of each prayer, using the method of that country. `Horizon` turns the current time into a position between Fajr and Isha, or between Isha and Fajr at night. It moves in 1/500 steps, so the closed island is not redrawn every second.
+
+## The open scene
+
+`SkyColors` blends between fixed sets of colours at the day's prayer times. A test checks every five minutes of a day that white text stays readable on them. `DayAxis` turns minutes into places on the horizon and back, right to left.
+
+`AppModel.scene` says where the horizon and the sun are for the current page. Pages with a lot in them raise the horizon to a band under the notch. In music and focus the sun follows the song or the timer. The island keeps one width (except YouTube, which can be widened), so the words beside the notch never move.
 
 ## Data
 
@@ -48,4 +55,4 @@ swift test                               # the logic
 GEZIRA_SELFTEST=/tmp/gezira build/Gezira.app/Contents/MacOS/Gezira
 ```
 
-The self test runs the real island for about two minutes with sample data: it opens every tab, plays each radio station muted, plays a video, and saves pictures. It never turns on the camera or changes your saved data. Quit the installed app first.
+The self test runs the real island for about two minutes with sample data: it opens every page, plays each radio station muted, plays a video, and saves pictures. It never turns on the camera or changes your saved data. Quit the installed app first.

@@ -19,6 +19,7 @@ enum SelfTest {
 
     static func run(folder: URL) async {
         setvbuf(stdout, nil, _IONBF, 0)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let model = AppModel(storage: nil)
         let c = NotchController(model: model)
         var p = NSPoint(x: 100, y: 100)
@@ -38,8 +39,9 @@ enum SelfTest {
             await pause(ms)
         }
         func click(tab: Tab) async {
-            let i = CGFloat(Tab.allCases.firstIndex(of: tab)!), step = (AppModel.tabBar.width - 10) / CGFloat(Tab.allCases.count)
-            await click(AppModel.tabBar.width / 2 - 5 - step * (i + 0.5), model.openSize.height + AppModel.tabGap + 20, wait: 800)
+            await click(NavStrip.center(of: tab.word, in: model)!, 12, wait: 800)
+            // The second page behind a word has a switch at the top of its own page.
+            if tab != tab.word { await click(model.openSize.width / 2 - 26 - (tab == .clipboard ? 104 : 116), model.scene.horizon + 26, wait: 500) }
         }
 
         check("panel covers the screen from the top edge", c.panel.frame == c.screenFrame)
@@ -50,14 +52,20 @@ enum SelfTest {
         await move(0, 0)
         check("resting on the top edge opens", model.isOpen && !c.panel.ignoresMouseEvents)
 
-        let right = model.openSize.width / 2
-        await click(right - 41, model.notch.height + 58)
+        let half = model.openSize.width / 2, row = model.scene.horizon + 121
+        await click(-half + 150, row)
         check("tapping a habit counts it", model.records.habitCount(model.records.habits[0], model.today) == 1)
+        await click(-half + 40, row)
+        check("the week opens", model.showsWeek)
+        capture(c.panel, folder, "week")
+        model.showsWeek = false
         // Takes the keyboard for a moment, so only when asked: GEZIRA_SELFTEST_KEYS=1.
         let keys = ProcessInfo.processInfo.environment["GEZIRA_SELFTEST_KEYS"] != nil
         if keys {
-        await click(202, 62)
-        check("clicking the task field takes the keyboard", c.panel.isKeyWindow && c.panel.firstResponder is NSText)
+        let six = model.axis.x(18 * 60) - half
+        await click(six, model.scene.horizon + 60)
+        check("clicking the line picks its time", model.draft == TaskDraft(start: 18 * 60, end: 19 * 60))
+        check("clicking the line takes the keyboard", c.panel.isKeyWindow && c.panel.firstResponder is NSText)
         (c.panel.firstResponder as? NSTextView)?.insertText("تاسك من الاختبار", replacementRange: NSRange(location: NSNotFound, length: 0))
         await pause(150)
         await move(0, 700)
@@ -67,7 +75,7 @@ enum SelfTest {
                                                context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36)!)
         }
         await pause(300)
-        check("Enter adds the task", model.records.tasks.first?.title.contains("تاسك من الاختبار") == true)
+        check("Enter adds the task", model.records.tasks.first?.title.contains("تاسك من الاختبار") == true && model.records.tasks.first?.start == 18 * 60)
         capture(c.panel, folder, "home")
         c.panel.makeFirstResponder(nil)
         c.evaluate(); await pause(1100)
@@ -79,7 +87,12 @@ enum SelfTest {
             await click(tab: tab)
             check("tab \(tab)", model.tab == tab && model.isOpen)
             if tab == .monitor { await pause(4000); check("monitor measures", model.monitor.last.cpu > 0 && model.monitor.last.memory > 0) }
-            capture(c.panel, folder, "tab-\(tab)")
+            let shot = capture(c.panel, folder, "tab-\(tab)"), s = model.scene
+            if !s.isMoon, s.lift >= 0, let shot {
+                let k = CGFloat(shot.width) / model.screen.width, x = (model.screen.width - model.openSize.width) / 2 + s.x
+                let b = NSBitmapImageRep(cgImage: shot).colorAt(x: Int(x * k), y: Int((s.horizon - s.lift - 2) * k))?.brightnessComponent ?? 0
+                check("the sun is up on \(tab)", b > 0.9)
+            }
         }
         await click(tab: .home)
         let samples = model.monitor.samples.last; await pause(3000)
@@ -117,7 +130,7 @@ enum SelfTest {
             await move(0, 850)
             check("stays open while a video is pinned", model.isOpen)
             let width = model.openSize.width, height = model.openSize.height
-            let x = width / 2 - 26, y = height - 16
+            let x = width / 2 - 38, y = height - 18
             await move(x, y, wait: 50)
             mouse(.leftMouseDown, x, y); mouse(.leftMouseDragged, x + 40, y + 30); mouse(.leftMouseDragged, x + 60, y + 50); mouse(.leftMouseUp, x + 60, y + 50)
             await pause(300)
@@ -170,9 +183,12 @@ enum SelfTest {
             check("sun line: \(name)", model.isCalling == (name == "call") && model.horizon.isNight == (name == "night"))
             capture(c.panel, folder, "horizon-\(name)")
         }
-        model.setPreview(sunAt: day[.maghrib].addingTimeInterval(5))
+        let call = day[.maghrib].addingTimeInterval(5)
+        model.setPreview(sunAt: call)
+        Sample.fill(model, call); model.prefs.prayerAlerts = false; model.tick(call)
         model.tab = .home; await move(0, 0, wait: 2600)
         capture(c.panel, folder, "horizon-open-call")
+        model.prefs.prayerAlerts = true; model.tick(Date())
         model.setPreview(sunAt: day[.dhuhr].addingTimeInterval(3600)); await pause(1500)
         capture(c.panel, folder, "horizon-open-noon")
         await move(0, 800, wait: 1200)
@@ -198,7 +214,7 @@ enum SelfTest {
         p = NSPoint(x: c.screenFrame.midX, y: c.screenFrame.maxY - 60)
         c.evaluate(draggingFile: true)
         check("a file drag near the notch opens Files", model.isOpen && model.tab == .files)
-        for look in [Look.white, .glass] {
+        for look in Look.allCases {
             Sample.fill(model, Date()); model.prefs.look = look; model.tab = .home
             await move(0, 20)
             capture(c.panel, folder, "home-\(look)")

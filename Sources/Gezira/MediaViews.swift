@@ -6,15 +6,22 @@ import WebKit
 struct MediaView: View {
     let model: AppModel
     var body: some View {
-        VStack(spacing: 8) {
-            Segments(items: MediaPage.allCases, selection: Bindable(model).media, title: \.title, symbol: { $0.symbol })
-            switch model.media {
-            case .music: MusicPage(model: model, music: model.music)
-            case .radio: RadioPage(model: model, radio: model.radio)
-            case .youtube: YouTubePage(model: model, youtube: model.youtube)
+        switch model.media {
+        case .music: MusicPage(model: model, music: model.music)
+        case .radio: RadioPage(model: model, radio: model.radio)
+        case .youtube:
+            VStack(spacing: 10) {
+                MediaSwitch(model: model)
+                YouTubePage(model: model, youtube: model.youtube)
             }
+            .padding(EdgeInsets(top: model.scene.horizon + 10, leading: 26, bottom: 16, trailing: 26))
         }
     }
+}
+
+private struct MediaSwitch: View {
+    let model: AppModel
+    var body: some View { Segments(items: MediaPage.allCases, selection: Bindable(model).media, title: \.title).fixedSize() }
 }
 
 struct SliderBar: View {
@@ -71,102 +78,85 @@ private struct Transport: View {
 
 // MARK: Music
 
-private struct NothingPlaying: View {
+/// The radio when it is on, otherwise the current song, in the row at the bottom of the day.
+struct NowPlaying: View {
     let model: AppModel
     var body: some View {
-        let denied = model.music.permissionDenied
-        VStack(spacing: 8) {
-            Text(denied ? "اسمح لجزيرة بالتحكم في المشغّل" : "شغّل حاجة على Music أو Spotify").font(.system(size: 12)).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
-            Button(denied ? "افتح إعدادات الأتمتة" : "افتح المشغّل") {
-                if denied { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) }
-                else { model.music.openPlayer() }
+        if model.radio.isOn {
+            row(model.radio.station.name, true, stops: true, toggle: model.radio.toggle) { StationArt(station: model.radio.station, side: 28, sky: model.sky) }
+        } else if let t = model.music.track {
+            row(t.title, t.isPlaying, toggle: model.music.playPause) { Artwork(image: model.music.artwork, side: 28, radius: 7) }
+        }
+    }
+
+    private func row(_ title: String, _ playing: Bool, stops: Bool = false, toggle: @escaping () -> Void, @ViewBuilder art: () -> some View) -> some View {
+        HStack(spacing: 7) {
+            Button { model.media = model.radio.isOn ? .radio : .music; model.tab = .media } label: {
+                HStack(spacing: 7) { art(); Text(title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).frame(maxWidth: 110, alignment: .leading) }.contentShape(Rectangle())
             }
-            .buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+            .buttonStyle(.plain).help(title)
+            IconButton(symbol: playing ? (stops ? "stop.fill" : "pause.fill") : "play.fill", label: playing ? "إيقاف" : "تشغيل", size: 12, frame: 26, action: toggle)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .fixedSize()
     }
 }
 
-/// The home card: the radio when it is on, otherwise the current song.
-struct MiniPlayer: View {
-    let model: AppModel
-    var body: some View {
-        Card {
-            if model.radio.isOn {
-                RadioMini(model: model, radio: model.radio)
-            } else if let t = model.music.track {
-                VStack(spacing: 8) {
-                    HStack(alignment: .top, spacing: 9) {
-                        Button(action: model.music.openPlayer) { Artwork(image: model.music.artwork, side: 58, radius: 12) }
-                            .buttonStyle(.plain).accessibilityLabel("افتح \(t.player.name)")
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(t.title).font(.system(size: 13, weight: .semibold)).lineLimit(2)
-                            Text(t.artist).font(.system(size: 11)).foregroundStyle(Color.ink2).lineLimit(1)
-                            if let i = Lyrics.index(in: model.music.lyrics, at: t.position(at: model.now)) {
-                                Text(model.music.lyrics[i].text).font(.system(size: 11, weight: .semibold)).foregroundStyle(model.sky).lineLimit(1)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Spacer(minLength: 0)
-                    Transport(playing: t.isPlaying, big: 34, previous: model.music.previousTrack, toggle: model.music.playPause, next: model.music.nextTrack)
-                }
-            } else { NothingPlaying(model: model) }
-        }
-    }
-}
-
+/// The song is the day: the sun is where it has got to.
 private struct MusicPage: View {
     let model: AppModel
     let music: MusicService
-    @State private var showsNext = false
 
     var body: some View {
-        if let t = music.track {
-            let position = t.position(at: model.now)
-            HStack(spacing: 16) {
-                Card {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Segments(items: [false, true], selection: $showsNext, title: { $0 ? "اللي جاي" : "الكلمات" }, symbol: { $0 ? "list.bullet" : "quote.bubble.fill" })
-                        if showsNext { upNext(t) } else { lyrics(position) }
+        let line = model.scene.horizon
+        ZStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 16) {
+                if let t = music.track {
+                    Button(action: music.openPlayer) { Artwork(image: music.artwork, side: 104, radius: 16) }.buttonStyle(.plain).help("افتح \(t.player.name)").accessibilityLabel("افتح \(t.player.name)")
+                    Hero(title: t.title, detail: t.artist, size: 28).padding(.top, 8)
+                } else {
+                    let denied = music.permissionDenied
+                    VStack(alignment: .leading, spacing: 10) {
+                        Hero(title: denied ? "محتاج إذنك" : "مفيش حاجة شغالة", detail: denied ? "اسمح لجزيرة تتحكم في المشغّل" : "شغّل حاجة على Music أو Spotify", size: 28)
+                        Button(denied ? "افتح إعدادات الأتمتة" : "افتح المشغّل") {
+                            if denied { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) } else { music.openPlayer() }
+                        }
+                        .buttonStyle(IslandButtonStyle()).font(.system(size: 12.5, weight: .semibold))
                     }
                 }
-                .frame(width: 270)
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(t.title).font(.system(size: 18, weight: .bold)).lineLimit(1)
-                            Text(t.artist).font(.system(size: 13)).foregroundStyle(Color.ink2).lineLimit(1)
-                        }
-                        Spacer()
-                        Button(t.player.name, action: music.openPlayer).buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
-                    }
-                    if t.duration > 0 {
-                        SliderBar(value: position / t.duration, color: model.sky, height: 6, label: "مكان التشغيل") { music.seek(to: $0 * t.duration) }
-                        HStack {
-                            Text(verbatim: Countdown.format(position.rounded(.down)))
-                            Spacer()
-                            Text(verbatim: "-" + Countdown.format(t.duration - position))
-                        }
-                        .font(.system(size: 11, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(Color.ink2)
-                        .environment(\.layoutDirection, .leftToRight)
-                    }
-                    Transport(playing: t.isPlaying, big: 44, previous: music.previousTrack, toggle: music.playPause, next: music.nextTrack).frame(maxWidth: .infinity)
-                    HStack(spacing: 9) {
-                        Image(systemName: "speaker.fill")
-                        SliderBar(value: Double(t.volume) / 100, label: "صوت المشغّل") { music.setVolume(Int($0 * 100)) }
-                        Image(systemName: "speaker.wave.3.fill")
-                    }
-                    .font(.system(size: 11)).foregroundStyle(Color.ink2).environment(\.layoutDirection, .leftToRight)
-                }
-                Artwork(image: music.artwork, side: 168, radius: 24)
+                Spacer()
+                MediaSwitch(model: model)
             }
-        } else { NothingPlaying(model: model) }
+            .padding(.horizontal, 30).padding(.top, model.notch.height + 14)
+
+            if let t = music.track {
+                let position = model.scrub.map { $0 * t.duration } ?? t.position(at: model.now)
+                if t.duration > 0 {
+                    LineScrubber(model: model, value: position / t.duration, label: "مكان التشغيل") { music.seek(to: $0 * t.duration) }.padding(.top, line - 17)
+                    HStack {
+                        Text(verbatim: Countdown.format(position.rounded(.down)))
+                        Spacer()
+                        Text(verbatim: "-" + Countdown.format(t.duration - position))
+                    }
+                    .font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(Color.ink2)
+                    .environment(\.layoutDirection, .leftToRight).padding(.horizontal, SceneLayout.margin).padding(.top, line + 10).allowsHitTesting(false)
+                }
+                HStack(alignment: .top, spacing: 30) {
+                    lyrics(position).frame(maxWidth: .infinity)
+                    VStack(spacing: 12) {
+                        Transport(playing: t.isPlaying, big: 46, previous: music.previousTrack, toggle: music.playPause, next: music.nextTrack)
+                        Volume(value: Double(t.volume) / 100, label: "صوت المشغّل") { music.setVolume(Int($0 * 100)) }
+                    }
+                    .frame(width: 230)
+                    upNext(t).frame(maxWidth: .infinity)
+                }
+                .frame(height: 100).padding(.horizontal, 34).padding(.top, line + 34)
+            }
+        }
     }
 
     @ViewBuilder private func lyrics(_ position: TimeInterval) -> some View {
         if music.lyrics.isEmpty {
-            Text("مفيش كلمات متزامنة للمقطع ده").font(.system(size: 12)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text("مفيش كلمات متزامنة للمقطع ده").font(.system(size: 12.5)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             let current = Lyrics.index(in: music.lyrics, at: position)
             ScrollViewReader { proxy in
@@ -174,25 +164,44 @@ private struct MusicPage: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(music.lyrics.indices, id: \.self) { i in
                             Button { music.seek(to: music.lyrics[i].time) } label: {
-                                Text(music.lyrics[i].text).font(.system(size: i == current ? 15 : 13, weight: i == current ? .bold : .medium))
+                                Text(music.lyrics[i].text).font(.system(size: i == current ? 17 : 13, weight: i == current ? .bold : .medium))
                                     .foregroundStyle(i == current ? model.sky : .ink2).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain).id(i)
                         }
                     }
                 }
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18), .init(color: .black, location: 0.82), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                 .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
                 .onChange(of: current) { _, i in if let i { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(i, anchor: .center) } } }
             }
         }
     }
 
-    @ViewBuilder private func upNext(_ t: MusicService.Track) -> some View {
-        if music.upNext.isEmpty {
-            Text(t.player == .spotify ? "Spotify مش بيشارك قايمة اللي جاي" : "مفيش حاجة بعدها").font(.system(size: 12)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            VStack(alignment: .leading, spacing: 7) { ForEach(music.upNext.indices, id: \.self) { Text(music.upNext[$0]).font(.system(size: 12.5, weight: .medium)).lineLimit(1) } }
+    private func upNext(_ t: MusicService.Track) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("اللي جاي").font(.system(size: 12.5, weight: .bold))
+            if music.upNext.isEmpty {
+                Text(t.player == .spotify ? "Spotify مش بيشارك قايمة اللي جاي" : "مفيش حاجة بعدها").font(.system(size: 12.5)).foregroundStyle(Color.ink2)
+            }
+            ForEach(music.upNext.prefix(4).indices, id: \.self) { Text(music.upNext[$0]).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Color.ink2).lineLimit(1) }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+private struct Volume: View {
+    let value: Double
+    var live = false
+    let label: String
+    let set: (Double) -> Void
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "speaker.fill")
+            SliderBar(value: value, live: live, label: label, set: set)
+            Image(systemName: "speaker.wave.3.fill")
+        }
+        .font(.system(size: 11)).foregroundStyle(Color.ink2).environment(\.layoutDirection, .leftToRight)
     }
 }
 
@@ -215,29 +224,10 @@ private struct RadioStatus: View {
     let state: RadioService.State
     var body: some View {
         switch state {
-        case .playing: Label("مباشر", systemImage: "circle.fill").labelStyle(TightLabel()).foregroundStyle(Color.bad)
+        case .playing: HStack(spacing: 6) { Circle().fill(Color.bad).frame(width: 8, height: 8); Text("مباشر") }
         case .connecting: Text("بيوصّل…").foregroundStyle(Color.ink2)
         case .failed: Text("المحطة مش بترد دلوقتي").foregroundStyle(Color.bad)
         case .stopped: Text("اضغط تشغيل").foregroundStyle(Color.ink2)
-        }
-    }
-}
-
-struct RadioMini: View {
-    let model: AppModel
-    let radio: RadioService
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 9) {
-                StationArt(station: radio.station, side: 50, sky: model.sky)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(radio.station.name).font(.system(size: 12.5, weight: .semibold)).lineLimit(2)
-                    RadioStatus(state: radio.state).font(.system(size: 11, weight: .medium))
-                }
-                Spacer(minLength: 0)
-            }
-            Spacer(minLength: 0)
-            Transport(playing: radio.isOn, stops: true, big: 34, previous: { radio.step(-1) }, toggle: radio.toggle, next: { radio.step(1) })
         }
     }
 }
@@ -246,42 +236,45 @@ private struct RadioPage: View {
     let model: AppModel
     let radio: RadioService
     var body: some View {
-        HStack(spacing: 16) {
-            VStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    StationArt(station: radio.station, side: 84, sky: model.sky)
-                    VStack(alignment: .leading, spacing: 4) {
-                        RadioStatus(state: radio.state).font(.system(size: 12, weight: .semibold))
-                        Text(radio.station.name).font(.system(size: 16, weight: .bold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
+        let line = model.scene.horizon
+        ZStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 16) {
+                StationArt(station: radio.station, side: 84, sky: model.sky)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(radio.station.name).font(.system(size: 28, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                    RadioStatus(state: radio.state).font(.system(size: 15, weight: .medium))
                 }
-                Transport(playing: radio.isOn, stops: true, big: 42, previous: { radio.step(-1) }, toggle: radio.toggle, next: { radio.step(1) })
-                HStack(spacing: 9) {
-                    Image(systemName: "speaker.fill")
-                    SliderBar(value: radio.volume, live: true, label: "صوت الإذاعة") { radio.volume = $0; model.prefs.radioVolume = $0 }
-                    Image(systemName: "speaker.wave.3.fill")
-                }
-                .font(.system(size: 11)).foregroundStyle(Color.ink2).environment(\.layoutDirection, .leftToRight)
+                .padding(.top, 8)
+                Spacer()
+                MediaSwitch(model: model)
             }
-            .frame(width: 310)
-            VStack(spacing: 4) {
-                ForEach(Station.all) { s in
-                    let on = s == radio.station
-                    Button { radio.select(s, play: true); model.prefs.station = s.id } label: {
-                        HStack(spacing: 9) {
-                            Text(s.flag)
-                            Text(s.name).font(.system(size: 12.5, weight: on ? .bold : .medium))
-                            Spacer()
-                            if on, radio.isOn { EqualizerBars(color: model.sky, moving: radio.state == .playing).fixedSize() }
-                        }
-                        .padding(.horizontal, 12).frame(maxHeight: .infinity)
-                        .background(on ? Color.raised : .card, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+            .padding(.horizontal, 30).padding(.top, model.notch.height + 14)
+
+            HStack(spacing: 34) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], spacing: 4) { ForEach(Station.all) { station($0) } }.frame(maxWidth: .infinity)
+                VStack(spacing: 14) {
+                    Transport(playing: radio.isOn, stops: true, big: 46, previous: { radio.step(-1) }, toggle: radio.toggle, next: { radio.step(1) })
+                    Volume(value: radio.volume, live: true, label: "صوت الإذاعة") { radio.volume = $0; model.prefs.radioVolume = $0 }
                 }
+                .frame(width: 230)
             }
+            .frame(height: 112).padding(.horizontal, 26).padding(.top, line + 18)
         }
+    }
+
+    private func station(_ s: Station) -> some View {
+        let on = s == radio.station
+        return Button { radio.select(s, play: true); model.prefs.station = s.id } label: {
+            HStack(spacing: 9) {
+                Text(s.flag)
+                Text(s.name).font(.system(size: 13, weight: on ? .bold : .medium)).foregroundStyle(on ? model.sky : .ink).lineLimit(1)
+                Spacer()
+                if on, radio.isOn { EqualizerBars(color: model.sky, moving: radio.state == .playing).fixedSize() }
+            }
+            .padding(.horizontal, 8).frame(height: 32)
+            .background(on ? Color.raised : .clear, in: Capsule()).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -334,7 +327,6 @@ private struct YouTubePage: View {
                 }
             }
         }
-        .padding(12).background(Color.card)
     }
 
     /// Drag either bottom corner to resize. The island stays centred, so each side moves by the same amount.
@@ -347,8 +339,8 @@ private struct YouTubePage: View {
                     let s = startSize ?? model.openSize
                     startSize = s
                     // Leading is the right side here, so its handle grows the island by moving right.
-                    model.prefs.youtubeWidth = min(model.screen.width - 80, max(560, s.width - direction * g.translation.width * 2))
-                    model.prefs.youtubeHeight = min(model.screen.height - 150, max(340, s.height + g.translation.height))
+                    model.prefs.youtubeWidth = min(model.screen.width - 80, max(1040, s.width - direction * g.translation.width * 2))
+                    model.prefs.youtubeHeight = min(model.screen.height - 150, max(400, s.height + g.translation.height))
                 }
                 .onEnded { _ in startSize = nil })
             .accessibilityLabel("غيّر الحجم")

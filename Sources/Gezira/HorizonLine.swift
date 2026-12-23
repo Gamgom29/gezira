@@ -29,8 +29,8 @@ private struct HorizonBody: Shape {
     var altitude: Double
     var size: CGFloat
     var radius: CGFloat
-    /// How far it hangs at the highest point. The open island has the tab bar right below it.
-    let drop: CGFloat
+    /// How far it hangs at the highest point.
+    private let drop: CGFloat = 3.5
     let isMoon: Bool
 
     var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<CGFloat, CGFloat>> {
@@ -67,14 +67,13 @@ private struct Passed: Shape {
 struct HorizonLine: View {
     let horizon: Horizon
     let radius: CGFloat
-    let isOpen: Bool
     let isCalling: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let width: CGFloat = isOpen ? 2.5 : 2
+        let width: CGFloat = 2
         let edge = HorizonEdge(radius: radius, out: width / 2)
-        let sun = HorizonBody(progress: horizon.progress, altitude: horizon.altitude, size: isOpen ? 11 : 9, radius: radius, drop: isOpen ? 0 : 3.5, isMoon: horizon.isNight)
+        let sun = HorizonBody(progress: horizon.progress, altitude: horizon.altitude, size: 9, radius: radius, isMoon: horizon.isNight)
         let sky = LinearGradient(stops: horizon.marks.map { .init(color: $0.prayer.sky, location: 1 - $0.at) }.reversed(), startPoint: .leading, endPoint: .trailing)
         let now = (horizon.marks.last { $0.at <= horizon.progress } ?? horizon.marks[0]).prayer.sky
         let style = StrokeStyle(lineWidth: width, lineCap: .round)
@@ -86,21 +85,18 @@ struct HorizonLine: View {
                 edge.stroke(sky, style: style).clipShape(Passed(progress: horizon.progress, radius: radius))
             }
             .mask(LinearGradient(stops: fade, startPoint: .leading, endPoint: .trailing).padding(-10))
-            if !isOpen { HorizonBody(progress: horizon.progress, altitude: horizon.altitude, size: 12, radius: radius, drop: 3.5, isMoon: false).fill(.black) }
-            sun.fill(now).brightness(0.08).shadow(color: now.opacity(0.9), radius: isOpen ? 7 : 3.5)
+            HorizonBody(progress: horizon.progress, altitude: horizon.altitude, size: 12, radius: radius, isMoon: false).fill(.black)
+            sun.fill(now).brightness(0.08).shadow(color: now.opacity(0.9), radius: 3.5)
         }
         .animation(.easeInOut(duration: 1), value: isCalling)
         .environment(\.layoutDirection, .leftToRight)
-        // The sun keeps its real colour on the white island too.
-        .environment(\.colorScheme, .dark)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
     /// The line dissolves into the corners instead of ending abruptly.
     private var fade: [Gradient.Stop] {
-        let e = isOpen ? 0.05 : 0.17
-        return [.init(color: .clear, location: isOpen ? 0.02 : 0.08), .init(color: .black, location: e), .init(color: .black, location: 1 - e), .init(color: .clear, location: isOpen ? 0.98 : 0.92)]
+        [.init(color: .clear, location: 0.08), .init(color: .black, location: 0.17), .init(color: .black, location: 0.83), .init(color: .clear, location: 0.92)]
     }
 
     private struct Glow: View {

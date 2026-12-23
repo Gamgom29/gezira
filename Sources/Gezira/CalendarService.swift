@@ -111,10 +111,11 @@ struct CalendarView: View {
     private var day: String { selected.isEmpty ? model.today : selected }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Card(padding: 10) { grid }.frame(width: 330)
-            Card { agenda }
-            if !model.calendar.hasAccess { access.frame(width: 230) }
+        HStack(spacing: 24) {
+            grid.frame(width: 380)
+            Rule()
+            agenda
+            if !model.calendar.hasAccess { Rule(); access.frame(width: 200) }
         }
         .onAppear { month = model.now; model.calendar.load(month: month) }
         .onChange(of: month) { _, m in model.calendar.load(month: m) }
@@ -150,10 +151,10 @@ struct CalendarView: View {
             Text(verbatim: "\(Int(d.suffix(2)) ?? 0)")
                 .font(.system(size: 11.5, weight: isToday || isSelected ? .bold : .medium, design: .rounded)).monospacedDigit()
                 .foregroundStyle(isToday ? Color.onAccent : .ink)
-                .frame(width: 32).frame(maxHeight: .infinity)
+                .frame(width: 34).frame(maxHeight: 27)
                 .background(isToday ? model.sky : isSelected ? .raised : .clear, in: Capsule())
                 .overlay(alignment: .trailing) { if busy { Circle().fill(isToday ? Color.onAccent : model.sky).frame(width: 4, height: 4).padding(.trailing, 3) } }
-                .frame(maxWidth: .infinity).contentShape(Rectangle())
+                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(DayKey.date(d).map { dayTitle.string(from: $0) } ?? d)
@@ -219,8 +220,7 @@ struct CalendarView: View {
 
     private var access: some View {
         let denied = model.calendar.isDenied
-        return Card {
-            VStack(spacing: 9) {
+        return VStack(spacing: 9) {
                 Image(systemName: "calendar").font(.system(size: 22)).foregroundStyle(model.sky)
                 Text(denied ? "الإذن مقفول من إعدادات الماك" : "اعرض مواعيدك من تطبيق Calendar هنا").font(.system(size: 12)).multilineTextAlignment(.center)
                 Button(denied ? "افتح الإعدادات" : "اسمح بالوصول") {
@@ -229,7 +229,6 @@ struct CalendarView: View {
                 }
                 .buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent)).font(.system(size: 12, weight: .bold))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

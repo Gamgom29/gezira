@@ -115,9 +115,9 @@ struct GamesView: View {
                     let on = g.kind == k
                     Button { g.kind = k } label: {
                         Label(k.title, systemImage: k.symbol).font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(on ? Color.onAccent : .ink)
+                            .foregroundStyle(on ? model.sky : .ink)
                             .padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                            .background(on ? model.sky : .card, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
+                            .background(on ? Color.raised : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                 }

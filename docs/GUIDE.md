@@ -8,24 +8,36 @@ All pictures use sample data. Switches look grey in them because macOS greys out
 
 From top to bottom: a song playing, the radio, a running timer, headphones and their battery, a prayer alert, a task that starts now, and the companion.
 
-## Home
+## Finding your way
 
-![Home](screenshots/home.png)
+The pages are the words on both sides of the notch. On the right: today, prayer, calendar, music and focus. On the left: files, camera, games and tools, then the battery, the pin and the settings gear.
 
-Habits, today's tasks, prayer, clock and the current song. Type a task and press Enter; the small clock beside the field gives it a time. Hide any card in **Settings → General**.
+## Today (يومي)
+
+![Today](screenshots/home.png)
+
+The next prayer and the clock are in the sky, and today's prayers are marked on the horizon. Tasks with a time sit under the line where they belong; click one when it is done, or right-click to delete it.
+
+To add a task, type it in the field at the bottom right and press Enter. To give it a time, press an hour on the line, drag across a stretch of it, or use the small clock in the field.
+
+The rings at the bottom left are your habits. The chart button beside them opens the week:
+
+![The week](screenshots/week.png)
+
+Choose what this page shows in **Settings → General**.
+
+The colours follow the day. The island also comes in black, white and glass:
 
 ![White](screenshots/look-white.png)
 ![Glass](screenshots/look-glass.png)
-
-The island comes in black, white and glass.
 
 ## Prayer
 
 ![Prayer](screenshots/prayer.png)
 
-Tick each prayer, its sunnah and extra worship. The arc is the sun's real path between today's prayers.
+Each prayer has its tick under its own time, with its sunnah below it. Extra worship is in the row at the bottom. The dotted arc is the sun's path from sunrise to Maghrib.
 
-At the call to prayer the line glows for a minute:
+At the call to prayer the horizon glows for a minute:
 
 ![The call to prayer](screenshots/adhan-open.png)
 
@@ -41,21 +53,21 @@ Press **اسمح بالوصول** to show events from the Mac's Calendar app. Pi
 ![Radio](screenshots/radio.png)
 ![YouTube](screenshots/youtube.png)
 
-Music follows Apple Music or Spotify. YouTube shows the newest videos of the channels you choose in settings, and can be resized from its bottom corners. Playing the radio pauses the music, and the other way round.
+Music follows Apple Music or Spotify. The sun is where the song has got to; drag it to move through the song. On the radio it waits at the end of the line, because the radio is live. YouTube shows the newest videos of the channels you choose in settings, and can be resized from its bottom corners. Playing the radio pauses the music, and the other way round.
 
 ## Focus
 
 ![Pomodoro](screenshots/focus.png)
 ![Timer](screenshots/timer.png)
 
-Drag the ruler to set the time. The countdown stays beside the closed notch.
+The line is an hour. Drag the sun to set the time, and it goes back as the time passes. The countdown stays beside the closed notch.
 
 ## Files and clipboard
 
 ![Files](screenshots/files.png)
 ![Clipboard](screenshots/clipboard.png)
 
-Drag files to the notch to keep them, drag them out where you need them, or send them with AirDrop. The clipboard keeps what you copied until the app quits.
+Both are behind the word ملفات. Drag files to the notch to keep them, drag them out where you need them, or send them with AirDrop. The clipboard keeps what you copied until the app quits.
 
 ## Camera
 
@@ -77,7 +89,7 @@ Snake and 2048 use the arrow keys or WASD after you click the board. 2048 can al
 ![Monitor](screenshots/monitor.png)
 ![Tools](screenshots/tools.png)
 
-Tools: keep the Mac awake, start focusing, dark mode, mute the microphone, pick a colour, copy text from the screen, hide desktop icons, screenshot, screen recording, lock the screen, and a tasbeeh counter.
+Both are behind the word أدوات. Tools: keep the Mac awake, start focusing, dark mode, mute the microphone, pick a colour, copy text from the screen, hide desktop icons, screenshot, screen recording, lock the screen, and a tasbeeh counter.
 
 ## Settings
 

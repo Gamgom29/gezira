@@ -9,16 +9,12 @@ enum Tab: CaseIterable {
 
     var title: String {
         switch self {
-        case .home: "الرئيسية"; case .prayer: "الصلاة والعبادات"; case .calendar: "الكالندر"; case .camera: "الكاميرا"; case .games: "الألعاب"; case .media: "الصوت والفيديو"; case .focus: "التركيز"
-        case .files: "الملفات"; case .clipboard: "اللي نسخته"; case .monitor: "الجهاز"; case .tools: "الاختصارات"
+        case .home: "يومي"; case .prayer: "الصلاة"; case .calendar: "الكالندر"; case .camera: "كاميرا"; case .games: "ألعاب"; case .media: "ميوزك"; case .focus: "تركيز"
+        case .files: "ملفات"; case .clipboard: "اللي نسخته"; case .monitor: "الجهاز"; case .tools: "أدوات"
         }
     }
-    var symbol: String {
-        switch self {
-        case .home: "house.fill"; case .prayer: "sun.horizon.fill"; case .calendar: "calendar"; case .camera: "camera.fill"; case .games: "gamecontroller.fill"; case .media: "music.note"; case .focus: "timer"
-        case .files: "tray.fill"; case .clipboard: "doc.on.clipboard.fill"; case .monitor: "gauge.with.dots.needle.50percent"; case .tools: "square.grid.2x2.fill"
-        }
-    }
+    /// The word beside the notch that leads here.
+    var word: Tab { switch self { case .clipboard: .files; case .monitor: .tools; default: self } }
 }
 
 enum MediaPage: CaseIterable {
@@ -52,9 +48,17 @@ final class AppModel {
     var isOpen = false
     var isPinned = false
     var isDropTargeted = false
-    var tab: Tab = .home { willSet { keepReach() } didSet { if tab != oldValue { visibilityChanged() } } }
-    var media: MediaPage = .music { willSet { keepReach() } didSet { if media != oldValue { visibilityChanged() } } }
+    var tab: Tab = .home { didSet { if tab != oldValue { visibilityChanged() } } }
+    var media: MediaPage = .music { didSet { if media != oldValue { visibilityChanged() } } }
     var focusMode: FocusMode = .pomodoro
+    /// The week's charts instead of today, on the first page.
+    var showsWeek = false
+    /// Where the user is dragging the sun, 0...1 along the line.
+    var scrub: Double?
+    /// The time picked on the line for a new task.
+    var draft: TaskDraft?
+    /// Goes up when the task field should take the keyboard.
+    var wantsTaskField = 0
     private(set) var alert: IslandAlert?
 
     // Time
@@ -62,6 +66,8 @@ final class AppModel {
     private(set) var schedule: PrayerSchedule
     private(set) var horizon: Horizon
     private(set) var isCalling = false
+    /// `now` to the minute, which is enough for the sky.
+    private(set) var sunTime: Date
     var today: String { DayKey.of(now) }
     var sky: Color { schedule.period(at: now).sky }
 
@@ -118,13 +124,15 @@ final class AppModel {
             initial.cityID = UserDefaults.standard.string(forKey: "city") ?? initial.cityID
             initial.prayerAlerts = UserDefaults.standard.object(forKey: "prayerAlerts") as? Bool ?? true
         }
-        let p = persists ? prefsFile.load(defaults: initial) : initial
+        var p = persists ? prefsFile.load(defaults: initial) : initial
+        if !p.hasMetTheSky { p.look = .sky; p.hasMetTheSky = true }
         prefs = p
         records = persists ? recordsFile.load(defaults: Records()) : Records()
         self.now = now
         let s = PrayerSchedule(now: now, city: City.find(p.cityID))
         schedule = s
         horizon = Horizon(now: now, schedule: s)
+        sunTime = now
         isCalling = s.isCalling(at: now)
         pomodoro = Pomodoro(config: p.focus)
         radio.volume = p.radioVolume
@@ -241,6 +249,8 @@ final class AppModel {
         let h = Horizon(now: now, schedule: schedule), calling = schedule.isCalling(at: now)
         if h != horizon { horizon = h }
         if calling != isCalling { isCalling = calling }
+        let minute = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60)
+        if minute != sunTime { sunTime = minute }
     }
 
     var minuteOfDay: Int {
@@ -285,10 +295,6 @@ final class AppModel {
     func setPreview(alert: IslandAlert?, files: [URL]) { self.alert = alert; self.files = files }
 
     // MARK: Visibility
-
-    /// How far down the island reached before a tab change moved the tab bar away from the pointer.
-    @ObservationIgnored var reach: CGFloat = 0
-    private func keepReach() { if isOpen { reach = max(reach, openSize.height + Self.tabGap + Self.tabBar.height) } }
 
     func opened() {
         // Hovering the notch must never switch the camera on by itself.
@@ -452,9 +458,6 @@ final class AppModel {
     // MARK: Geometry
 
     nonisolated static let flare: CGFloat = 12
-    static let tabBar = CGSize(width: 506, height: 40)
-    static let tabGap: CGFloat = 8
-
     enum Presentation: Equatable { case idle, live, alert, open }
 
     var presentation: Presentation {
@@ -464,32 +467,18 @@ final class AppModel {
     }
 
     var openSize: CGSize {
-        let w = min(screen.width - 80, 1390)
-        func size(_ width: CGFloat, _ height: CGFloat) -> CGSize { CGSize(width: min(width, w), height: notch.height + height) }
+        // One width, so the words beside the notch never move.
+        let w = min(screen.width - 80, 1040)
         switch tab {
-        case .home:
-            let shown = HomeWidget.allCases.filter { !prefs.hiddenWidgets.contains($0) }
-            let share = shown.reduce(0) { $0 + $1.weight } / HomeWidget.allCases.reduce(0) { $0 + $1.weight }
-            return CGSize(width: max(560, w * share), height: notch.height + 186)
-        // Most tabs share one height, so the tab bar stays under the pointer.
-        case .prayer: return size(1060, 186)
-        case .calendar: return size(1000, 196)
-        case .camera: return size(660, 326)
-        case .games: return size(900, 270)
-        case .media:
-            switch media {
-            case .music: return size(940, 238)
-            case .radio: return size(940, 238)
-            case .youtube:
-                return CGSize(width: min(max(560, prefs.youtubeWidth), w), height: min(max(340, prefs.youtubeHeight), screen.height - 150))
-            }
-        case .focus: return size(980, 186)
-        case .files: return size(860, 186)
-        case .clipboard: return size(940, 186)
-        case .monitor: return size(1060, 186)
-        case .tools: return size(1180, 186)
+        case .camera: return CGSize(width: w, height: notch.height + 372)
+        case .media where media == .youtube:
+            return CGSize(width: min(max(w, prefs.youtubeWidth), screen.width - 80), height: min(max(400, prefs.youtubeHeight), screen.height - 150))
+        default: return CGSize(width: w, height: notch.height + 292)
         }
     }
+
+    /// Changes when the user goes to another page, not when time passes.
+    var page: String { "\(tab) \(media) \(focusMode) \(showsWeek) \(horizon.isNight) \(radio.isOn) \(music.track == nil)" }
 
     /// Size of the island itself, without the flares that blend it into the screen edge.
     var islandSize: CGSize {

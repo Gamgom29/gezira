@@ -36,7 +36,7 @@ def save(im, name):
 
 
 for name, source in {
-    "home": "home", "prayer": "prayer", "calendar": "calendar", "music": "music", "radio": "radio", "youtube": "youtube",
+    "home": "home", "week": "home-week", "prayer": "prayer", "calendar": "calendar", "music": "music", "radio": "radio", "youtube": "youtube",
     "focus": "focus", "timer": "focus-timer", "files": "files", "clipboard": "clipboard", "camera": "camera",
     "game-snake": "game-snake", "game-2048": "game-tiles", "game-memory": "game-memory", "game-xo": "game-xo",
     "monitor": "monitor", "tools": "tools",
@@ -44,7 +44,7 @@ for name, source in {
     save(trim(Image.open(raw / f"snap/{source}.png").convert("RGB")), name)
 
 for name, source in {"look-white": "home-white", "look-glass": "home-glass", "adhan-open": "horizon-open-call"}.items():
-    save(trim(on_wallpaper(raw / f"live/{source}.png", (0, 0, 2940, 660))), name)
+    save(trim(on_wallpaper(raw / f"live/{source}.png", (0, 0, 2940, 760))), name)
 
 
 def rows(names, name, half):
@@ -55,6 +55,14 @@ def rows(names, name, half):
     sheet.save(out / f"{name}.png", optimize=True)
 
 
+# The same page through the day.
+parts = [Image.open(raw / f"snap/home-{n}.png").convert("RGB") for n in ["fajr", "morning", "asr", "night"]]
+k = parts[0].width / 1470
+parts = [p.crop((int(200 * k), 0, int(1270 * k), int(340 * k))) for p in parts]
+sheet = Image.new("RGB", (parts[0].width, (parts[0].height + 16) * len(parts) - 16), "white")
+for i, p in enumerate(parts):
+    sheet.paste(p, (0, i * (p.height + 16)))
+save(sheet, "day")
 rows([("live", "horizon-noon"), ("live", "horizon-call"), ("live", "horizon-night")], "horizon", 400)
 rows([("snap", n) for n in ["live-music", "live-radio", "live-timer", "live-headphones", "alert-prayer", "alert-task", "alert-companion"]], "closed", 700)
 for p in sorted((raw / "snap").glob("settings-*.png")):

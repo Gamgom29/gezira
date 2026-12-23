@@ -2,8 +2,8 @@ import Foundation
 import GeziraCore
 
 enum Look: String, Codable, CaseIterable {
-    case black, white, glass
-    var name: String { switch self { case .black: "أسود"; case .white: "أبيض"; case .glass: "جلاس" } }
+    case sky, black, white, glass
+    var name: String { switch self { case .sky: "السما"; case .black: "أسود"; case .white: "أبيض"; case .glass: "جلاس" } }
 }
 
 enum ClockStyle: String, Codable, CaseIterable {
@@ -30,10 +30,8 @@ enum ChartStyle: String, Codable, CaseIterable {
 enum HomeWidget: String, Codable, CaseIterable {
     case habits, tasks, worship, clock, music
     var name: String {
-        switch self { case .habits: "العادات"; case .tasks: "التاسكس"; case .worship: "الصلاة"; case .clock: "الساعة"; case .music: "الأغنية" }
+        switch self { case .habits: "العادات"; case .tasks: "التاسكس"; case .worship: "الصلاة الجاية"; case .clock: "الساعة"; case .music: "الأغنية" }
     }
-    /// Share of the row's width.
-    var weight: CGFloat { switch self { case .habits: 236; case .tasks: 348; case .worship: 392; case .clock: 134; case .music: 186 } }
 }
 
 struct Companion: Codable, Equatable {
@@ -56,7 +54,9 @@ struct Companion: Codable, Equatable {
 
 struct Preferences: Codable, Equatable {
     var cityID = "cairo"
-    var look = Look.black
+    var look = Look.sky
+    /// Version 0.5 brought the sky. Files from before it move to it once.
+    var hasMetTheSky = false
     /// The line of sky under the notch.
     var horizon = true
     var clockStyle = ClockStyle.digits
@@ -78,7 +78,7 @@ struct Preferences: Codable, Equatable {
     var channels = YouTubeChannel.defaults
     var station = 0
     var radioVolume = 0.7
-    var youtubeWidth: CGFloat = 780
+    var youtubeWidth: CGFloat = 1040
     var youtubeHeight: CGFloat = 520
 }
 

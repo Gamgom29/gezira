@@ -66,7 +66,15 @@ enum Snapshot {
             ("home-white", open(.home) { $0.prefs.look = .white; $0.music.setPreview(Sample.track, lyrics: Sample.lyrics) }),
             ("home-glass", open(.home) { $0.prefs.look = .glass; $0.prefs.chartStyle = .bars; $0.prefs.clockStyle = .numbered }),
             ("home-empty", open(.home) { $0.records = Records(); $0.prefs.chartStyle = .rings }),
+            ("home-black", open(.home) { $0.prefs.look = .black }),
+            ("home-week", open(.home) { $0.showsWeek = true }),
+            ("home-draft", open(.home) { $0.draft = TaskDraft(start: 15 * 60, end: 16 * 60 + 30) }),
+            ("home-fajr", open(.home) { m in m.tick(m.schedule.today[.fajr].addingTimeInterval(1500)) }),
+            ("home-morning", open(.home) { m in m.tick(m.schedule.today[.sunrise].addingTimeInterval(4500)) }),
+            ("home-asr", open(.home) { m in m.tick(m.schedule.today[.asr].addingTimeInterval(4000)) }),
             ("prayer", open(.prayer) { _ in }),
+            ("prayer-night", open(.prayer) { m in m.tick(m.schedule.today[.isha].addingTimeInterval(1800)) }),
+            ("music-empty", open(.media) { _ in }),
             ("calendar", open(.calendar) { m in
                 let e: (String, Int, Int, UInt32, String?) -> CalendarService.Event = { t, h, len, c, l in
                     let s = Calendar.current.date(bySettingHour: h, minute: 0, second: 0, of: Sample.noon)!
@@ -99,7 +107,7 @@ enum Snapshot {
             $0.youtube.setPreview((0..<8).map { (topic: "قرآن", video: YouTubeVideo(id: "sample\($0)", title: "عنوان فيديو للتجربة رقم \($0) وطويل شوية", channel: "اسم القناة", published: Date())) }) }))
         for (name, m) in states {
             write(IslandRoot(model: m).background(LinearGradient(colors: [Color(hex: 0xC9D6DF), Color(hex: 0x7F9BB0)], startPoint: .top, endPoint: .bottom)),
-                  NSSize(width: 1470, height: name == "youtube" ? 620 : name.hasPrefix("live") || name.hasPrefix("alert") || name.hasPrefix("horizon") ? 60 : name == "camera" ? 420 : name.hasPrefix("game") ? 360 : 340), folder, name, .darkAqua)
+                  NSSize(width: 1470, height: name == "youtube" ? 620 : name.hasPrefix("live") || name.hasPrefix("alert") || name.hasPrefix("horizon") ? 60 : name == "camera" ? 440 : 360), folder, name, .darkAqua)
         }
         for p in SettingsPage.allCases {
             let m = Sample.model()

@@ -2,11 +2,19 @@
 
 **[اقرأها بالعربي](README.ar.md)**
 
-An Arabic-first dynamic island for the Mac. Hover the notch and it opens into your day: prayer times, tasks, habits, calendar, music, Quran radio, focus timer, files and small tools. Written in Swift and SwiftUI with no third-party libraries.
+An Arabic-first dynamic island for the Mac. Hover the notch and it opens into the sky over your city, with your day laid out on the horizon: prayer times, tasks, habits, calendar, music, Quran radio, focus timer, files and small tools. Written in Swift and SwiftUI with no third-party libraries.
 
-![The home tab](docs/screenshots/home.png)
+![Today: the sun, the prayers and the tasks on one horizon](docs/screenshots/home.png)
 
-## The horizon line
+## The sky
+
+Open, the island is the real sky of the moment. Its colours follow the prayer times of your city, from dawn to stars. The day runs along the horizon from right to left: prayers are marked on it, tasks hang below at their hours, and the sun is where it is now.
+
+![Dawn, morning, late afternoon and night](docs/screenshots/day.png)
+
+The same horizon does other work too. In the music tab the sun is your place in the song, and in the focus tab it is the time left.
+
+## The line under the closed notch
 
 A thin line of sky sits under the notch, with the sun where it really is in your city. The line is your day, from Fajr on the right to Isha on the left. After Isha the sun becomes a crescent, and at every call to prayer the whole line glows for a minute.
 
@@ -39,13 +47,14 @@ open build/Gezira.app
 
 - **Open:** rest the pointer on the notch. It closes when you leave; the pin keeps it open.
 - **Drop files:** drag any file to the notch to keep it in the tray.
+- **Add a task at a time:** press an hour on the horizon, or drag across a stretch of it.
 - **Settings and quit:** use the gear in the open island. The Quit button is at the end of the General page.
 
 See the [guide to every screen](docs/GUIDE.md).
 
 | | |
 |---|---|
-| ![Prayer](docs/screenshots/prayer.png) **Prayer:** times on the sun's path, sunnah and adhkar | ![Calendar](docs/screenshots/calendar.png) **Calendar:** Gregorian and Hijri, events and tasks |
+| ![Prayer](docs/screenshots/prayer.png) **Prayer:** each prayer and its sunnah under its own time | ![Calendar](docs/screenshots/calendar.png) **Calendar:** Gregorian and Hijri, events and tasks |
 | ![Music](docs/screenshots/music.png) **Music:** Apple Music and Spotify, with lyrics | ![Radio](docs/screenshots/radio.png) **Quran radio:** live from five countries |
 | ![Focus](docs/screenshots/focus.png) **Focus:** pomodoro, timer and stopwatch | ![Games](docs/screenshots/game-2048.png) **Games:** snake, 2048, memory and XO |
 | ![Monitor](docs/screenshots/monitor.png) **Monitor:** processor, memory, network, disk | ![Tools](docs/screenshots/tools.png) **Tools:** colour picker, text from screen and more |

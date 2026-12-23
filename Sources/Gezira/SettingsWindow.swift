@@ -94,7 +94,7 @@ private struct GeneralPage: View {
                 Picker("شكل الـ island", selection: $model.prefs.look) { ForEach(Look.allCases, id: \.self) { Text($0.name) } }.pickerStyle(.segmented)
                 Toggle("خط الأفق تحت النوتش", isOn: $model.prefs.horizon)
             }
-            Section("الرئيسية بتعرض") {
+            Section("«يومي» بيعرض") {
                 ForEach(HomeWidget.allCases, id: \.self) { w in
                     Toggle(w.name, isOn: Binding(get: { !model.prefs.hiddenWidgets.contains(w) },
                                                  set: { if $0 { model.prefs.hiddenWidgets.remove(w) } else { model.prefs.hiddenWidgets.insert(w) } }))

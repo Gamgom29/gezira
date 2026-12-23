@@ -14,7 +14,7 @@ extension Color {
         })
     }
     static let ink = Color(dark: 0xFFFFFF, light: 0x15161A)
-    static let ink2 = Color(dark: 0xFFFFFF, light: 0x15161A, darkAlpha: 0.62, lightAlpha: 0.66)
+    static let ink2 = Color(dark: 0xFFFFFF, light: 0x15161A, darkAlpha: 0.74, lightAlpha: 0.68)
     static let card = Color(dark: 0xFFFFFF, light: 0x15161A, darkAlpha: 0.075, lightAlpha: 0.05)
     static let raised = Color(dark: 0xFFFFFF, light: 0x15161A, darkAlpha: 0.12, lightAlpha: 0.09)
     static let track = Color(dark: 0xFFFFFF, light: 0x15161A, darkAlpha: 0.18, lightAlpha: 0.15)
@@ -79,6 +79,7 @@ struct IslandButtonStyle: ButtonStyle {
     var fill: Color = .raised
     var foreground: Color = .ink
     var padding: CGFloat = 12
+    var height: CGFloat = 28
     func makeBody(configuration: Configuration) -> some View { Content(configuration: configuration, style: self) }
 
     private struct Content: View {
@@ -89,7 +90,7 @@ struct IslandButtonStyle: ButtonStyle {
             configuration.label
                 .foregroundStyle(style.foreground)
                 .padding(.horizontal, style.padding)
-                .frame(height: 28)
+                .frame(height: style.height)
                 .background(style.fill, in: Capsule())
                 .opacity(hovering ? 0.85 : 1)
                 .opacity(configuration.isPressed ? 0.6 : 1)
@@ -188,22 +189,16 @@ struct LookBackground: View {
     let look: Look
     var body: some View {
         switch look {
-        case .black: Color.black
+        case .sky, .black: Color.black
         case .white: Color(hex: 0xF7F7F9)
         case .glass: ZStack { GlassBackground(); Color.black.opacity(0.35) }
         }
     }
 }
 
-struct Card<Content: View>: View {
-    var padding: CGFloat = 12
-    @ViewBuilder let content: Content
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
+/// A thin upright line between the parts of a page.
+struct Rule: View {
+    var body: some View { Rectangle().fill(Color.track).frame(width: 1).padding(.vertical, 4) }
 }
 
 struct CardTitle: View {
@@ -222,7 +217,7 @@ struct Segments<T: Hashable>: View {
     let title: (T) -> String
     var symbol: (T) -> String? = { _ in nil }
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 2) {
             ForEach(items, id: \.self) { item in
                 let on = item == selection
                 Button { selection = item } label: {
@@ -232,7 +227,7 @@ struct Segments<T: Hashable>: View {
                     }
                     .font(.system(size: 12, weight: .semibold))
                 }
-                .buttonStyle(IslandButtonStyle(fill: on ? .ink : .raised, foreground: on ? .onAccent : .ink))
+                .buttonStyle(IslandButtonStyle(fill: on ? .raised : .clear, foreground: on ? .ink : .ink2))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
