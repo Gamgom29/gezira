@@ -1,0 +1,88 @@
+# Gezira · جزيرة
+
+**[اقرأها بالعربي](README.ar.md)**
+
+An Arabic-first dynamic island for the Mac. Hover the notch and it opens into your day: prayer times, tasks, habits, calendar, music, Quran radio, focus timer, files and small tools. Written in Swift and SwiftUI with no third-party libraries.
+
+![The home tab](docs/screenshots/home.png)
+
+## The horizon line
+
+A thin line of sky sits under the notch, with the sun where it really is in your city. The line is your day, from Fajr on the right to Isha on the left. After Isha the sun becomes a crescent, and at every call to prayer the whole line glows for a minute.
+
+![The line after noon, at Maghrib and at night](docs/screenshots/horizon.png)
+
+## Install
+
+Needs macOS 14 or later. Macs without a notch get a notch-sized island at the top of the main display.
+
+### Download
+
+1. Get `Gezira.zip` from the [latest release](https://github.com/Gamgom29/gezira/releases/latest), unzip it and move `Gezira.app` to Applications.
+2. Open it. macOS will refuse the first time, because the app is not notarized by Apple.
+3. Go to **System Settings → Privacy & Security**, scroll down and press **Open Anyway**.
+
+If you would rather not run an app that Apple has not checked, build it yourself.
+
+### Build it yourself
+
+Needs Xcode 26 (Swift 6.2 is the version it is built with).
+
+```bash
+git clone https://github.com/Gamgom29/gezira.git
+cd gezira
+./build.sh
+open build/Gezira.app
+```
+
+## Use
+
+- **Open:** rest the pointer on the notch. It closes when you leave; the pin keeps it open.
+- **Drop files:** drag any file to the notch to keep it in the tray.
+- **Settings and quit:** use the gear in the open island. The Quit button is at the end of the General page.
+
+See the [guide to every screen](docs/GUIDE.md).
+
+| | |
+|---|---|
+| ![Prayer](docs/screenshots/prayer.png) **Prayer:** times on the sun's path, sunnah and adhkar | ![Calendar](docs/screenshots/calendar.png) **Calendar:** Gregorian and Hijri, events and tasks |
+| ![Music](docs/screenshots/music.png) **Music:** Apple Music and Spotify, with lyrics | ![Radio](docs/screenshots/radio.png) **Quran radio:** live from five countries |
+| ![Focus](docs/screenshots/focus.png) **Focus:** pomodoro, timer and stopwatch | ![Games](docs/screenshots/game-2048.png) **Games:** snake, 2048, memory and XO |
+| ![Monitor](docs/screenshots/monitor.png) **Monitor:** processor, memory, network, disk | ![Tools](docs/screenshots/tools.png) **Tools:** colour picker, text from screen and more |
+
+## Permissions
+
+Each is asked for only when you use the feature that needs it. The rest works without them.
+
+| Permission | Used for |
+|---|---|
+| Automation (Music, Spotify) | Showing and controlling the current song |
+| Automation (System Events) | The dark mode switch |
+| Calendar | Showing your events. Read only |
+| Camera | The mirror tab. On only while that tab is open |
+| Screen Recording | Text from screen and screenshots |
+| Downloads folder | The AirDrop alert, off by default |
+
+## Privacy
+
+No account, no analytics and no server of ours. Your data stays in `~/Library/Application Support/Gezira`. Clipboard history is kept in memory only, and items that password managers mark as secret are skipped.
+
+The app reaches the internet for: radio streams, YouTube (the videos and channel feeds), and song lyrics, for which the song's title and artist are sent to [lrclib.net](https://lrclib.net). Prayer times are calculated on your Mac.
+
+## Good to know
+
+- The interface is in Egyptian Arabic only.
+- Prayer times cover 20 cities and are calculated astronomically, so they can differ by a minute or two from your local mosque.
+- It is tested on a MacBook Air M3 with macOS 26. The Intel build has not been run on an Intel Mac.
+
+## Development
+
+[How it works](docs/ARCHITECTURE.md) explains the code. To run the tests:
+
+```bash
+swift test
+```
+
+## Licence
+
+[MIT](LICENSE). Radio streams, YouTube videos, lyrics and product names belong to their owners. This project is not affiliated with Apple, Spotify or YouTube.
