@@ -28,9 +28,9 @@ enum ChartStyle: String, Codable, CaseIterable {
 }
 
 enum HomeWidget: String, Codable, CaseIterable {
-    case habits, tasks, worship, clock, music
+    case habits, tasks, worship, clock, music, reading
     var name: String {
-        switch self { case .habits: "العادات"; case .tasks: "التاسكس"; case .worship: "الصلاة الجاية"; case .clock: "الساعة"; case .music: "الأغنية" }
+        switch self { case .habits: "العادات"; case .tasks: "التاسكس"; case .worship: "الصلاة الجاية"; case .clock: "الساعة"; case .music: "الأغنية"; case .reading: "آية وحديث وأذكار" }
     }
 }
 

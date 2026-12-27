@@ -118,6 +118,9 @@ public struct Records: Codable, Equatable, Sendable {
     ]
     public var adhkar = Dhikr.defaults
     public var tasbeehLog: [String: Int] = [:]
+    /// How often each dhikr of a set was said on `dhikrDay`. Only the last day is kept.
+    public var dhikrDay = ""
+    public var dhikrCounts: [String: [Int]] = [:]
     public var focusLog: [String: FocusDay] = [:]
     /// Best result per game.
     public var gameBest: [String: Int] = [:]
@@ -167,6 +170,26 @@ public struct Records: Codable, Equatable, Sendable {
     public func sunnahRakaas(_ day: String) -> Int { Sunnah.all.filter { isDone($0.id, day) }.reduce(0) { $0 + $1.rakaas } }
     public func worshipProgress(_ day: String) -> Double { Double(prayersDone(day)) / 5 }
     public func prayerStreak(today: Date) -> Int { streak(today: today) { prayersDone($0) == 5 } }
+
+    // MARK: Adhkar of the day
+
+    public func dhikrCount(_ key: String, _ index: Int, _ day: String) -> Int {
+        guard dhikrDay == day, let c = dhikrCounts[key], c.indices.contains(index) else { return 0 }
+        return c[index]
+    }
+    /// The first dhikr of the set still to be said; nil when it is finished.
+    public func nextDhikr(_ key: String, _ set: [SetDhikr], _ day: String) -> Int? {
+        set.indices.first { dhikrCount(key, $0, day) < set[$0].times }
+    }
+    public mutating func sayDhikr(_ key: String, _ index: Int, _ set: [SetDhikr], _ day: String) {
+        guard set.indices.contains(index), dhikrCount(key, index, day) < set[index].times else { return }
+        if dhikrDay != day { dhikrDay = day; dhikrCounts = [:] }
+        var c = dhikrCounts[key] ?? []
+        c += Array(repeating: 0, count: max(0, set.count - c.count))
+        c[index] += 1
+        dhikrCounts[key] = c
+    }
+    public mutating func restartDhikr(_ key: String) { dhikrCounts[key] = nil }
 
     // MARK: Shared
 

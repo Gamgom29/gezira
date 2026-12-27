@@ -42,6 +42,10 @@ The size of the notch comes from `NSScreen`: the safe area gives its height, and
 
 `AppModel.scene` says where the horizon and the sun are for the current page. Pages with a lot in them raise the horizon to a band under the notch. In music and focus the sun follows the song or the timer. The island keeps one width (except YouTube, which can be widened), so the words beside the notch never move.
 
+## Verses, hadiths and adhkar
+
+`tools/fetch-readings.py` holds the choice of texts and downloads them from QuranEnc.com and HadeethEnc.com into `ReadingsData.swift`. Never edit that file: the sources ask for their texts to stay unchanged. Each dhikr is cut from its hadith by its first and last words, and a test checks that it is an exact quotation. Run the script again to take newer versions.
+
 ## Data
 
 `records.json` and `preferences.json` in `~/Library/Application Support/Gezira`. Fields missing from an older file take their defaults. A file that cannot be read is kept aside, never overwritten.

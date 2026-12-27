@@ -53,6 +53,8 @@ final class AppModel {
     var focusMode: FocusMode = .pomodoro
     /// The week's charts instead of today, on the first page.
     var showsWeek = false
+    /// The verse and hadith of the day or a set of adhkar, instead of today.
+    var reading: ReadingPage?
     /// Where the user is dragging the sun, 0...1 along the line.
     var scrub: Double?
     /// The time picked on the line for a new task.
@@ -311,6 +313,7 @@ final class AppModel {
         isOpen = false
         isPinned = false
         isDropTargeted = false
+        if reading == .daily { reading = nil }
         youtube.pauseForClose()
         visibilityChanged()
     }
@@ -368,6 +371,25 @@ final class AppModel {
 
     func nextDhikr() { tasbeehCount = 0; tasbeehIndex = adhkar.isEmpty ? 0 : (tasbeehIndex + 1) % adhkar.count }
     func restartTasbeeh() { tasbeehCount = 0; tasbeehIndex = 0 }
+
+    // MARK: Adhkar of the day
+
+    func dhikrKey(_ set: DhikrSet) -> String { set.key(at: now, schedule.today) }
+    func isSaid(_ set: DhikrSet) -> Bool { records.nextDhikr(dhikrKey(set), Readings.all[set], today) == nil || set != .prayer && records.isDone(set.rawValue, today) }
+    var dueAdhkar: DhikrSet? { DhikrSet.due(at: now, schedule.today, isDone: isSaid) }
+
+    /// Finishing the morning's or evening's also ticks it on the prayer page.
+    func say(_ set: DhikrSet, _ index: Int) {
+        let key = dhikrKey(set), all = Readings.all[set]
+        records.sayDhikr(key, index, all, today)
+        let finished = records.dhikrCount(key, index, today) >= all[index].times
+        NSHapticFeedbackManager.defaultPerformer.perform(finished ? .levelChange : .generic, performanceTime: .now)
+        if set != .prayer, records.nextDhikr(key, all, today) == nil, records.extras.contains(where: { $0.id == set.rawValue }), !records.isDone(set.rawValue, today) {
+            records.toggleWorship(set.rawValue, today)
+        }
+    }
+
+    func read(_ page: ReadingPage) { showsWeek = false; reading = page; tab = .home }
 
     // MARK: Files
 
@@ -478,7 +500,7 @@ final class AppModel {
     }
 
     /// Changes when the user goes to another page, not when time passes.
-    var page: String { "\(tab) \(media) \(focusMode) \(showsWeek) \(horizon.isNight) \(radio.isOn) \(music.track == nil)" }
+    var page: String { "\(tab) \(media) \(focusMode) \(showsWeek) \(reading == nil) \(horizon.isNight) \(radio.isOn) \(music.track == nil)" }
 
     /// Size of the island itself, without the flares that blend it into the screen edge.
     var islandSize: CGSize {

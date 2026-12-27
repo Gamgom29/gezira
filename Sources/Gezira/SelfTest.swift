@@ -59,6 +59,26 @@ enum SelfTest {
         check("the week opens", model.showsWeek)
         capture(c.panel, folder, "week")
         model.showsWeek = false
+        // The verse of the day and the adhkar, by clicking.
+        let sunLeft = model.scene.x < half, lineY = model.scene.horizon - 26
+        await click(sunLeft ? half - 80 : -half + 80, lineY)
+        check("the line in the sky opens a reading", model.reading != nil)
+        model.read(.daily); await pause(700)
+        capture(c.panel, folder, "read-daily")
+        model.records.dhikrCounts = [:]
+        model.read(.adhkar(.morning)); await pause(700)
+        let ring = -half + 26 + 65, ringY = model.scene.horizon + 128
+        await click(ring, ringY, wait: 900)
+        let mk = model.dhikrKey(.morning)
+        check("the ring counts and moves on", model.records.dhikrCount(mk, 0, model.today) == 1 && model.records.nextDhikr(mk, Readings.all[.morning], model.today) == 1)
+        await click(100, ringY, wait: 300); await click(ring, ringY, wait: 300)
+        check("tapping the words counts too", model.records.dhikrCount(mk, 1, model.today) == 2)
+        capture(c.panel, folder, "read-morning")
+        for (i, d) in Readings.all[.morning].enumerated() { for _ in 0..<d.times { model.say(.morning, i) } }
+        check("finishing the morning ticks it", model.records.isDone("morning", model.today) && model.isSaid(.morning))
+        await click(NavStrip.center(of: .home, in: model)!, 12)
+        check("the word leads back to today", model.reading == nil)
+        model.records.toggleWorship("morning", model.today); model.records.dhikrCounts = [:]
         // Takes the keyboard for a moment, so only when asked: GEZIRA_SELFTEST_KEYS=1.
         let keys = ProcessInfo.processInfo.environment["GEZIRA_SELFTEST_KEYS"] != nil
         if keys {

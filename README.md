@@ -14,6 +14,12 @@ Open, the island is the real sky of the moment. Its colours follow the prayer ti
 
 The same horizon does other work too. In the music tab the sun is your place in the song, and in the focus tab it is the time left.
 
+## A verse, a hadith and the adhkar
+
+A quiet line in the sky shows the verse of the day, and its hadith from Asr on. Press it for the meaning and the explanation. When it is time for the morning, evening or after-prayer adhkar, the line offers them, with a counter. They are part of the app and work offline.
+
+![The verse and the hadith of the day](docs/screenshots/reading.png)
+
 ## The line under the closed notch
 
 A thin line of sky sits under the notch, with the sun where it really is in your city. The line is your day, from Fajr on the right to Isha on the left. After Isha the sun becomes a crescent, and at every call to prayer the whole line glows for a minute.
@@ -94,4 +100,4 @@ swift test
 
 ## Licence
 
-[MIT](LICENSE). Radio streams, YouTube videos, lyrics and product names belong to their owners. This project is not affiliated with Apple, Spotify or YouTube.
+[MIT](LICENSE) for the code. The verses and their meanings (التفسير الميسر) come from [QuranEnc.com](https://quranenc.com), and the hadiths, their explanations and the adhkar from [HadeethEnc.com](https://hadeethenc.com). They are shown unchanged, under [those sites' terms](https://quranenc.com/en/home), which also apply to you if you reuse them. Radio streams, YouTube videos, lyrics and product names belong to their owners. This project is not affiliated with Apple, Spotify or YouTube.

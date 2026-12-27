@@ -8,7 +8,9 @@ struct HomeView: View {
     private func shows(_ w: HomeWidget) -> Bool { !model.prefs.hiddenWidgets.contains(w) }
 
     var body: some View {
-        if model.showsWeek {
+        if let page = model.reading {
+            Ground(model: model) { ReadingView(model: model, page: page) }
+        } else if model.showsWeek {
             Ground(model: model) { WeekView(model: model) }
         } else {
             let line = model.scene.horizon
@@ -20,6 +22,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 30).padding(.top, model.notch.height + 14)
                 DayTrack(model: model, line: line, showsTasks: shows(.tasks))
+                if shows(.reading) { ReadingLine(model: model).padding(.top, line - 40) }
                 Below(model: model, line: line) {
                     if shows(.music) { NowPlaying(model: model) }
                     if shows(.habits) { HabitDots(model: model) }
@@ -394,6 +397,7 @@ struct PrayerPage: View {
             HStack(spacing: 16) {
                 Text(verbatim: "الرواتب \(r.sunnahRakaas(day)) من 12").font(.system(size: 12.5, weight: .semibold)).monospacedDigit().fixedSize()
                 ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 16) { ForEach(r.extras) { extra($0) } } }
+                Button("اقرا الأذكار") { model.read(.adhkar(model.dueAdhkar ?? .prayer)) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
             }
             .frame(height: 28).padding(.horizontal, 30).padding(.top, line + 108)
         }

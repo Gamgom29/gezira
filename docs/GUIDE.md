@@ -24,6 +24,11 @@ The rings at the bottom left are your habits. The chart button beside them opens
 
 ![The week](screenshots/week.png)
 
+![The verse and the hadith of the day](screenshots/reading.png)
+![The morning adhkar](screenshots/adhkar.png)
+
+The line in the sky holds the verse of the day, and the hadith of the day from Asr on. In their time it offers the adhkar instead: after each prayer, in the morning until Dhuhr, and from Asr to Isha. Tap the words or the ring to count. **الحديث وشرحه** shows the hadith each one comes from. Finishing the morning's or evening's also ticks it on the prayer page, where **اقرا الأذكار** opens them at any time.
+
 Choose what this page shows in **Settings → General**.
 
 The colours follow the day. The island also comes in black, white and glass:

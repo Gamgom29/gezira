@@ -39,7 +39,7 @@ extension AppModel {
     /// The page is a full scene, or the horizon rises to leave it room.
     private var sceneKind: SceneLayout.Kind {
         switch tab {
-        case .home: showsWeek ? .band : .full
+        case .home: showsWeek || reading != nil ? .band : .full
         case .prayer, .focus: .full
         case .media: media == .youtube ? .band : .full
         default: .band
@@ -333,7 +333,11 @@ private struct NavWord: View {
 
     var body: some View {
         let selected = model.tab.word == tab
-        Button { model.tab = tab } label: {
+        Button {
+            // From the week or a reading, the word leads back to today.
+            if tab == .home { model.showsWeek = false; model.reading = nil }
+            model.tab = tab
+        } label: {
             HStack(spacing: 4) {
                 Text(tab.title)
                 if tab == .files, !model.files.isEmpty { Text(verbatim: "\(model.files.count)").font(.system(size: 10.5, weight: .bold)).monospacedDigit().foregroundStyle(selected ? Color.onAccent : model.sky) }
