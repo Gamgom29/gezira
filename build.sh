@@ -16,5 +16,6 @@ fi
 cp "$(swift build "${FLAGS[@]}" --show-bin-path)/Gezira" "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp -R Resources/Fonts "$APP/Contents/Resources/"
 codesign --force --sign - "$APP"
 echo "Built $APP"

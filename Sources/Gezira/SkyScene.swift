@@ -23,6 +23,11 @@ struct SceneLayout: Equatable {
     static let arc: CGFloat = 104
 }
 
+extension Fast.Phase {
+    var symbol: String { switch self { case .fasting: "fork.knife"; case .suhoor: "moon.fill" } }
+    var title: String { switch self { case .fasting: "فاضل على الفطار"; case .suhoor: "فاضل على نهاية السحور" } }
+}
+
 extension AppModel {
     var axis: DayAxis {
         let timed = records.tasks.filter { $0.day == today }.flatMap { [$0.start, $0.end].compactMap { $0 } }
@@ -93,7 +98,7 @@ struct SkyScene: View {
         ZStack(alignment: .topLeading) {
             if look != .sky { LookBackground(look: look) }
             Landscape(horizon: s.horizon, x: s.x, lift: s.lift, radius: s.radius, strip: model.notch.height, colors: moment, look: look,
-                      layout: s, marks: marks(s), isCalling: model.isCalling, arc: s.kind == .full && model.lineProgress == nil && !s.isMoon ? arc : nil)
+                      layout: s, marks: marks(s), fast: fast(s), isCalling: model.isCalling, arc: s.kind == .full && model.lineProgress == nil && !s.isMoon ? arc : nil)
                 // Dragging and playback follow directly; a change of page moves the horizon.
                 .animation(reduceMotion || model.scrub != nil ? nil : .spring(response: 0.5, dampingFraction: 0.88), value: model.page)
         }
@@ -108,6 +113,13 @@ struct SkyScene: View {
         guard s.kind == .full, model.tab == .home || model.tab == .prayer else { return [] }
         let axis = model.axis
         return model.schedule.today.moments.map { .init(x: axis.x(Double(AppModel.minute($0.date))), isPast: $0.date <= model.now, isNext: $0 == model.next, color: $0.prayer.sky) }
+    }
+
+    /// The fasting hours of a day of Ramadan on the line.
+    private func fast(_ s: SceneLayout) -> ClosedRange<CGFloat>? {
+        guard model.ramadanDay != nil, s.kind == .full, model.tab == .home || model.tab == .prayer else { return nil }
+        let day = model.schedule.today, axis = model.axis
+        return axis.x(Double(AppModel.minute(day[.maghrib])))...axis.x(Double(AppModel.minute(day[.fajr])))
     }
 
     private var arc: ClosedRange<CGFloat> {
@@ -126,6 +138,7 @@ private struct Landscape: View, Animatable {
     let look: Look
     let layout: SceneLayout
     let marks: [Mark]
+    let fast: ClosedRange<CGFloat>?
     let isCalling: Bool
     let arc: ClosedRange<CGFloat>?
 
@@ -172,9 +185,17 @@ private struct Landscape: View, Animatable {
                 if isCalling { CallGlow(color: Color(colors.low), y: horizon) .transition(.opacity) }
                 Rectangle().fill(Color.ink.opacity(0.3)).frame(width: w, height: 1.5).offset(y: horizon - 0.75)
                 Rectangle().fill(sun).frame(width: max(0, layout.passesFromRight ? w - x : x), height: 2.5).offset(x: layout.passesFromRight ? x : 0, y: horizon - 1.25)
+                if let fast {
+                    Capsule().fill(LinearGradient(colors: [Prayer.maghrib.sky, Prayer.asr.sky, Prayer.fajr.sky], startPoint: .leading, endPoint: .trailing))
+                        .opacity(0.55).frame(width: fast.upperBound - fast.lowerBound, height: 6).offset(x: fast.lowerBound, y: horizon - 3)
+                }
                 ForEach(marks.indices, id: \.self) { i in
                     let m = marks[i], side: CGFloat = m.isNext ? 10 : 7
                     Circle().fill(m.isPast || m.isNext ? m.color : Color(white: 0.72)).frame(width: side, height: side).position(x: m.x, y: horizon)
+                }
+                if let fast {
+                    badge(Fast.Phase.fasting.symbol, Prayer.maghrib.sky).position(x: fast.lowerBound, y: horizon)
+                    badge(Fast.Phase.suhoor.symbol, Prayer.fajr.sky).position(x: fast.upperBound, y: horizon)
                 }
                 if onLine { disc(sun, center, shadow: 6) }
                 else { Capsule().fill(sun).frame(width: 3, height: 11).position(x: x, y: horizon) }
@@ -182,6 +203,10 @@ private struct Landscape: View, Animatable {
         }
         // The sun keeps its real colour on the white island too.
         .animation(.easeInOut(duration: 1), value: isCalling)
+    }
+
+    private func badge(_ symbol: String, _ color: Color) -> some View {
+        Image(systemName: symbol).font(.ui(size: 9.5, weight: .bold)).foregroundStyle(Color.onAccent).frame(width: 19, height: 19).background(color, in: Circle())
     }
 
     private var glow: CGFloat { layout.kind == .full ? 110 : 70 }
@@ -319,7 +344,7 @@ struct NavStrip: View {
                 Image(systemName: model.battery.isPluggedIn ? "battery.100percent.bolt" : p > 60 ? "battery.75percent" : p > 20 ? "battery.50percent" : "battery.25percent")
                 Text(verbatim: "\(p)%").monospacedDigit()
             }
-            .font(.system(size: 11.5, weight: .semibold)).fixedSize()
+            .font(.ui(size: 11.5, weight: .semibold)).fixedSize()
             .foregroundStyle(model.battery.isPluggedIn ? Color.good : p <= 20 ? .bad : .ink2)
             .accessibilityElement(children: .combine)
         }
@@ -340,9 +365,9 @@ private struct NavWord: View {
         } label: {
             HStack(spacing: 4) {
                 Text(tab.title)
-                if tab == .files, !model.files.isEmpty { Text(verbatim: "\(model.files.count)").font(.system(size: 10.5, weight: .bold)).monospacedDigit().foregroundStyle(selected ? Color.onAccent : model.sky) }
+                if tab == .files, !model.files.isEmpty { Text(verbatim: "\(model.files.count)").font(.ui(size: 10.5, weight: .bold)).monospacedDigit().foregroundStyle(selected ? Color.onAccent : model.sky) }
             }
-            .font(.system(size: 13, weight: selected ? .bold : .medium)).fixedSize()
+            .font(.ui(size: 13, weight: selected ? .bold : .medium)).fixedSize()
             .foregroundStyle(selected ? Color.onAccent : hovering ? .ink : .ink2)
             .frame(width: NavStrip.slot - 4, height: 23)
             .background(selected ? model.sky : .clear, in: Capsule())

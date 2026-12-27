@@ -25,10 +25,12 @@ public struct PrayerMoment: Equatable, Sendable {
 /// Prayer times for one civil day in a city, from the sun's position. Works offline.
 public struct PrayerDay: Equatable, Sendable {
     public let moments: [PrayerMoment]
+    public let hijri: HijriDay
 
     public subscript(_ p: Prayer) -> Date { moments[p.rawValue].date }
 
-    public init(date: Date, city: City) {
+    public init(date: Date, city: City, hijriShift: Int = 0) {
+        hijri = HijriDay(date, timeZone: city.timeZone, shift: hijriShift)
         var local = Calendar(identifier: .gregorian)
         local.timeZone = city.timeZone
         var utc = Calendar(identifier: .gregorian)
@@ -60,9 +62,7 @@ public struct PrayerDay: Equatable, Sendable {
         case .angle(let a):
             isha = noon + hours(altitude: -a)
         case .minutesAfterMaghrib(let normal, let ramadan):
-            var hijri = Calendar(identifier: .islamicUmmAlQura)
-            hijri.timeZone = city.timeZone
-            isha = maghrib + Double(hijri.component(.month, from: date) == 9 ? ramadan : normal) / 60
+            isha = maghrib + Double(hijri.isRamadan ? ramadan : normal) / 60
         }
 
         let hoursUTC = [noon - hours(altitude: -city.method.fajrAngle), noon - hours(altitude: -0.833),
@@ -80,11 +80,11 @@ public struct PrayerSchedule: Equatable, Sendable {
     public let today: PrayerDay
     public let tomorrow: PrayerDay
 
-    public init(now: Date, city: City) {
+    public init(now: Date, city: City, hijriShift: Int = 0) {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = city.timeZone
-        today = PrayerDay(date: now, city: city)
-        tomorrow = PrayerDay(date: cal.date(byAdding: .day, value: 1, to: now)!, city: city)
+        today = PrayerDay(date: now, city: city, hijriShift: hijriShift)
+        tomorrow = PrayerDay(date: cal.date(byAdding: .day, value: 1, to: now)!, city: city, hijriShift: hijriShift)
     }
 
     /// Next prayer to pray; sunrise is not a prayer so it is skipped.

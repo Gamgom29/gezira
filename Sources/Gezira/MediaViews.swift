@@ -66,7 +66,7 @@ private struct Transport: View {
         HStack(spacing: big * 0.45) {
             IconButton(symbol: "backward.end.fill", label: "السابق", size: big * 0.36, frame: big * 0.75, action: previous)
             Button(action: toggle) {
-                Image(systemName: playing ? (stops ? "stop.fill" : "pause.fill") : "play.fill").font(.system(size: big * 0.42, weight: .bold))
+                Image(systemName: playing ? (stops ? "stop.fill" : "pause.fill") : "play.fill").font(.ui(size: big * 0.42, weight: .bold))
                     .foregroundStyle(Color.onAccent).frame(width: big, height: big).background(Color.ink, in: Circle()).contentShape(Circle())
             }
             .buttonStyle(.plain).accessibilityLabel(playing ? "إيقاف" : "تشغيل")
@@ -92,7 +92,7 @@ struct NowPlaying: View {
     private func row(_ title: String, _ playing: Bool, stops: Bool = false, toggle: @escaping () -> Void, @ViewBuilder art: () -> some View) -> some View {
         HStack(spacing: 7) {
             Button { model.media = model.radio.isOn ? .radio : .music; model.tab = .media } label: {
-                HStack(spacing: 7) { art(); Text(title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).frame(maxWidth: 110, alignment: .leading) }.contentShape(Rectangle())
+                HStack(spacing: 7) { art(); Text(title).font(.ui(size: 12.5, weight: .semibold)).lineLimit(1).frame(maxWidth: 110, alignment: .leading) }.contentShape(Rectangle())
             }
             .buttonStyle(.plain).help(title)
             IconButton(symbol: playing ? (stops ? "stop.fill" : "pause.fill") : "play.fill", label: playing ? "إيقاف" : "تشغيل", size: 12, frame: 26, action: toggle)
@@ -120,7 +120,7 @@ private struct MusicPage: View {
                         Button(denied ? "افتح إعدادات الأتمتة" : "افتح المشغّل") {
                             if denied { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) } else { music.openPlayer() }
                         }
-                        .buttonStyle(IslandButtonStyle()).font(.system(size: 12.5, weight: .semibold))
+                        .buttonStyle(IslandButtonStyle()).font(.ui(size: 12.5, weight: .semibold))
                     }
                 }
                 Spacer()
@@ -137,7 +137,7 @@ private struct MusicPage: View {
                         Spacer()
                         Text(verbatim: "-" + Countdown.format(t.duration - position))
                     }
-                    .font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(Color.ink2)
+                    .font(.ui(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(Color.ink2)
                     .environment(\.layoutDirection, .leftToRight).padding(.horizontal, SceneLayout.margin).padding(.top, line + 10).allowsHitTesting(false)
                 }
                 HStack(alignment: .top, spacing: 30) {
@@ -156,7 +156,7 @@ private struct MusicPage: View {
 
     @ViewBuilder private func lyrics(_ position: TimeInterval) -> some View {
         if music.lyrics.isEmpty {
-            Text("مفيش كلمات متزامنة للمقطع ده").font(.system(size: 12.5)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            Text("مفيش كلمات متزامنة للمقطع ده").font(.ui(size: 12.5)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             let current = Lyrics.index(in: music.lyrics, at: position)
             ScrollViewReader { proxy in
@@ -164,7 +164,7 @@ private struct MusicPage: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(music.lyrics.indices, id: \.self) { i in
                             Button { music.seek(to: music.lyrics[i].time) } label: {
-                                Text(music.lyrics[i].text).font(.system(size: i == current ? 17 : 13, weight: i == current ? .bold : .medium))
+                                Text(music.lyrics[i].text).font(.ui(size: i == current ? 17 : 13, weight: i == current ? .bold : .medium))
                                     .foregroundStyle(i == current ? model.sky : .ink2).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain).id(i)
@@ -180,11 +180,11 @@ private struct MusicPage: View {
 
     private func upNext(_ t: MusicService.Track) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("اللي جاي").font(.system(size: 12.5, weight: .bold))
+            Text("اللي جاي").font(.ui(size: 12.5, weight: .bold))
             if music.upNext.isEmpty {
-                Text(t.player == .spotify ? "Spotify مش بيشارك قايمة اللي جاي" : "مفيش حاجة بعدها").font(.system(size: 12.5)).foregroundStyle(Color.ink2)
+                Text(t.player == .spotify ? "Spotify مش بيشارك قايمة اللي جاي" : "مفيش حاجة بعدها").font(.ui(size: 12.5)).foregroundStyle(Color.ink2)
             }
-            ForEach(music.upNext.prefix(4).indices, id: \.self) { Text(music.upNext[$0]).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Color.ink2).lineLimit(1) }
+            ForEach(music.upNext.prefix(4).indices, id: \.self) { Text(music.upNext[$0]).font(.ui(size: 12.5, weight: .medium)).foregroundStyle(Color.ink2).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -201,7 +201,7 @@ private struct Volume: View {
             SliderBar(value: value, live: live, label: label, set: set)
             Image(systemName: "speaker.wave.3.fill")
         }
-        .font(.system(size: 11)).foregroundStyle(Color.ink2).environment(\.layoutDirection, .leftToRight)
+        .font(.ui(size: 11)).foregroundStyle(Color.ink2).environment(\.layoutDirection, .leftToRight)
     }
 }
 
@@ -214,8 +214,8 @@ private struct StationArt: View {
     var body: some View {
         RoundedRectangle(cornerRadius: side * 0.24, style: .continuous)
             .fill(LinearGradient(colors: [Color(hex: 0x2B2A66), Color(hex: 0x5A4FB0)], startPoint: .top, endPoint: .bottom))
-            .overlay { Image(systemName: "book.closed.fill").font(.system(size: side * 0.4)).foregroundStyle(.white) }
-            .overlay(alignment: .bottomTrailing) { Text(station.flag).font(.system(size: side * 0.24)).padding(side * 0.07) }
+            .overlay { Image(systemName: "book.closed.fill").font(.ui(size: side * 0.4)).foregroundStyle(.white) }
+            .overlay(alignment: .bottomTrailing) { Text(station.flag).font(.ui(size: side * 0.24)).padding(side * 0.07) }
             .frame(width: side, height: side).accessibilityHidden(true)
     }
 }
@@ -241,8 +241,8 @@ private struct RadioPage: View {
             HStack(alignment: .top, spacing: 16) {
                 StationArt(station: radio.station, side: 84, sky: model.sky)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(radio.station.name).font(.system(size: 28, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-                    RadioStatus(state: radio.state).font(.system(size: 15, weight: .medium))
+                    Text(radio.station.name).font(.ui(size: 28, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                    RadioStatus(state: radio.state).font(.ui(size: 15, weight: .medium))
                 }
                 .padding(.top, 8)
                 Spacer()
@@ -267,7 +267,7 @@ private struct RadioPage: View {
         return Button { radio.select(s, play: true); model.prefs.station = s.id } label: {
             HStack(spacing: 9) {
                 Text(s.flag)
-                Text(s.name).font(.system(size: 13, weight: on ? .bold : .medium)).foregroundStyle(on ? model.sky : .ink).lineLimit(1)
+                Text(s.name).font(.ui(size: 13, weight: on ? .bold : .medium)).foregroundStyle(on ? model.sky : .ink).lineLimit(1)
                 Spacer()
                 if on, radio.isOn { EqualizerBars(color: model.sky, moving: radio.state == .playing).fixedSize() }
             }
@@ -294,7 +294,7 @@ private struct YouTubePage: View {
                     IconButton(symbol: "house.fill", label: "الفيديوهات") { youtube.goHome(); model.isPinned = false }
                 }
                 TextField("دوّر في يوتيوب أو حط لينك الفيديو واضغط Enter", text: $query)
-                    .textFieldStyle(.plain).font(.system(size: 12.5)).padding(.horizontal, 12).frame(height: 28)
+                    .textFieldStyle(.plain).font(.ui(size: 12.5)).padding(.horizontal, 12).frame(height: 28)
                     .background(Color.raised, in: Capsule())
                     .onSubmit { if !query.isEmpty { youtube.submit(query); model.isPinned = true; query = "" } }
                 IconButton(symbol: "safari", label: "افتح في المتصفح", action: youtube.openInBrowser)
@@ -318,7 +318,7 @@ private struct YouTubePage: View {
             }
             if shown.isEmpty {
                 Text(youtube.isLoading ? "بيجيب الفيديوهات…" : youtube.loadFailed ? "مقدرتش أوصل ليوتيوب. اتأكد من النت وحدّث." : "مفيش فيديوهات هنا. ضيف قناة من علامة +.")
-                    .font(.system(size: 13)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .font(.ui(size: 13)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(showsIndicators: false) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 10, alignment: .top)], spacing: 14) {
@@ -331,7 +331,7 @@ private struct YouTubePage: View {
 
     /// Drag either bottom corner to resize. The island stays centred, so each side moves by the same amount.
     private func grip(_ direction: CGFloat) -> some View {
-        Image(systemName: direction > 0 ? "arrow.down.left" : "arrow.down.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.ink)
+        Image(systemName: direction > 0 ? "arrow.down.left" : "arrow.down.right").font(.ui(size: 10, weight: .bold)).foregroundStyle(Color.ink)
             .frame(width: 24, height: 24).background(LookBackground(look: .black).opacity(0.001)).background(Color.raised, in: Circle()).contentShape(Circle())
             .offset(x: 0, y: 10)
             .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
@@ -356,10 +356,10 @@ private struct VideoTile: View {
             VStack(alignment: .leading, spacing: 5) {
                 Color.raised.aspectRatio(16 / 9, contentMode: .fit)
                     .overlay { AsyncImage(url: video.thumbnail) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
-                    .overlay { if hovering { Image(systemName: "play.circle.fill").font(.system(size: 30)).foregroundStyle(.white, .black.opacity(0.6)).symbolRenderingMode(.palette) } }
+                    .overlay { if hovering { Image(systemName: "play.circle.fill").font(.ui(size: 30)).foregroundStyle(.white, .black.opacity(0.6)).symbolRenderingMode(.palette) } }
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                Text(video.title).font(.system(size: 12, weight: .semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                Text(video.channel).font(.system(size: 10.5)).foregroundStyle(Color.ink2).lineLimit(1)
+                Text(video.title).font(.ui(size: 12, weight: .semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                Text(video.channel).font(.ui(size: 10.5)).foregroundStyle(Color.ink2).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }

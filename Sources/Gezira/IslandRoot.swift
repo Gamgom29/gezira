@@ -41,7 +41,7 @@ struct IslandRoot: View {
             .overlay {
                 // Open, the scene has the horizon.
                 if model.prefs.horizon, mode != .open {
-                    HorizonLine(horizon: model.horizon, radius: 11, isCalling: model.isCalling).transition(.opacity)
+                    HorizonLine(horizon: model.horizon, radius: 11, isCalling: model.isCalling, marksIftar: model.fast?.phase == .fasting).transition(.opacity)
                 }
             }
             .onDrop(of: [.fileURL], isTargeted: Bindable(model).isDropTargeted) { providers in
@@ -88,6 +88,8 @@ private struct LiveRow: View {
                     Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(Color.ink)
                 } else if model.music.isPlaying {
                     Artwork(image: model.music.artwork, side: 21, radius: 6)
+                } else if let f = model.lastHourOfFast {
+                    Image(systemName: f.phase.symbol).foregroundStyle(sky).accessibilityLabel(f.phase.title)
                 } else if model.liveTime != nil {
                     Image(systemName: "timer").foregroundStyle(sky)
                 } else {
@@ -98,7 +100,7 @@ private struct LiveRow: View {
             Spacer()
             Group {
                 if let t = model.liveTime {
-                    Text(t.text).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
+                    Text(t.text).font(.ui(size: 13, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(t.running ? sky : .ink2)
                 } else if model.radio.isOn || model.music.isPlaying {
                     EqualizerBars(color: sky, moving: model.radio.state != .connecting).fixedSize()
@@ -112,7 +114,7 @@ private struct LiveRow: View {
             }
             .padding(.trailing, 12)
         }
-        .font(.system(size: 13, weight: .semibold))
+        .font(.ui(size: 13, weight: .semibold))
         .frame(height: model.notch.height)
     }
 }
@@ -137,7 +139,7 @@ private struct AlertRow: View {
                 .lineLimit(1)
                 .padding(.trailing, 14).frame(width: side, alignment: .trailing)
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(.ui(size: 13, weight: .semibold))
             .frame(height: model.notch.height)
             .accessibilityElement(children: .combine)
         }
@@ -178,7 +180,7 @@ struct Artwork: View {
             if let image {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: "music.note").font(.system(size: side * 0.4, weight: .medium)).foregroundStyle(Color.ink2)
+                Image(systemName: "music.note").font(.ui(size: side * 0.4, weight: .medium)).foregroundStyle(Color.ink2)
             }
         }
         .frame(width: side, height: side)

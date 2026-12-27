@@ -14,8 +14,8 @@ struct FocusView: View {
         ZStack(alignment: .top) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: timeText).font(.system(size: 62, weight: .semibold)).monospacedDigit().foregroundStyle(isRunning ? model.sky : .ink)
-                    note.font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink2)
+                    Text(verbatim: timeText).font(.ui(size: 62, weight: .semibold)).monospacedDigit().foregroundStyle(isRunning ? model.sky : .ink)
+                    note.font(.ui(size: 14, weight: .medium)).foregroundStyle(Color.ink2)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 16) {
@@ -79,7 +79,7 @@ struct FocusView: View {
             Button(isRunning ? "وقّف" : isActive ? "كمّل" : "ابدأ") {
                 switch model.focusMode { case .pomodoro: model.togglePomodoro(); case .timer: model.toggleTimer(); case .stopwatch: model.toggleStopwatch() }
             }
-            .buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent, padding: 24, height: 36)).font(.system(size: 15, weight: .bold))
+            .buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent, padding: 24, height: 36)).font(.ui(size: 15, weight: .bold))
             if model.focusMode == .pomodoro { IconButton(symbol: "forward.end.fill", label: "اللي بعدها", size: 14, frame: 34) { model.pomodoro.skip(model.prefs.focus, at: Date()) } }
             if isActive {
                 IconButton(symbol: "arrow.counterclockwise", label: "من الأول", size: 14, frame: 34) {
@@ -103,7 +103,7 @@ struct FocusView: View {
     private var today: some View {
         let today = model.records.focusLog[model.today] ?? FocusDay(), goal = model.prefs.focus.dailyGoal
         return VStack(alignment: .leading, spacing: 5) {
-                Text(verbatim: "النهارده \(today.minutes) د · \(today.sessions) جلسة").font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                Text(verbatim: "النهارده \(today.minutes) د · \(today.sessions) جلسة").font(.ui(size: 12, weight: .semibold)).monospacedDigit()
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.track)
                     Capsule().fill(model.sky).frame(width: 130 * min(1, Double(today.minutes) / Double(goal)))
@@ -123,7 +123,7 @@ private struct FocusScale: View {
             ForEach(0..<61) { m in
                 let x = SceneLayout.margin + w * CGFloat(m) / 60, on = Double(m) / 60 <= lit + 0.0001, major = m % 5 == 0
                 Capsule().fill(on ? color : .track).frame(width: major ? 2.5 : 1.5, height: major ? 16 : 9).position(x: x, y: major ? 14 : 10.5)
-                if major { Text(verbatim: "\(m)").font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(on ? color : .ink2).position(x: x, y: 34) }
+                if major { Text(verbatim: "\(m)").font(.ui(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(on ? color : .ink2).position(x: x, y: 34) }
             }
         }
         .frame(height: 44)
@@ -140,10 +140,10 @@ struct Stepper2: View {
     let color: Color
     var body: some View {
         VStack(spacing: 2) {
-            Text(title).font(.system(size: 11.5)).foregroundStyle(Color.ink2).fixedSize()
+            Text(title).font(.ui(size: 11.5)).foregroundStyle(Color.ink2).fixedSize()
             HStack(spacing: 4) {
                 IconButton(symbol: "minus", label: "قلّل \(title)", size: 9, frame: 20) { value = max(range.lowerBound, value - step) }
-                Text(verbatim: unit.isEmpty ? "\(value)" : "\(value) \(unit)").font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(color).fixedSize().frame(minWidth: 44)
+                Text(verbatim: unit.isEmpty ? "\(value)" : "\(value) \(unit)").font(.ui(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(color).fixedSize().frame(minWidth: 44)
                 IconButton(symbol: "plus", label: "زوّد \(title)", size: 9, frame: 20) { value = min(range.upperBound, value + step) }
             }
         }
@@ -171,9 +171,9 @@ struct FilesView: View {
         HStack(spacing: 22) {
             Button { model.airDrop(model.files) } label: {
                 VStack(spacing: 5) {
-                    Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 22, weight: .semibold))
-                    Text("AirDrop").font(.system(size: 14, weight: .bold))
-                    Text("اسحب ملف هنا أو اضغط لبعت الكل").font(.system(size: 11)).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
+                    Image(systemName: "dot.radiowaves.left.and.right").font(.ui(size: 22, weight: .semibold))
+                    Text("AirDrop").font(.ui(size: 14, weight: .bold))
+                    Text("اسحب ملف هنا أو اضغط لبعت الكل").font(.ui(size: 11)).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
                 }
                 .foregroundStyle(Color(dark: 0x6FA8FF, light: 0x1B5FC4))
                 .padding(8).frame(width: 170).frame(maxHeight: .infinity)
@@ -185,13 +185,13 @@ struct FilesView: View {
             Group {
                 if model.files.isEmpty {
                     Label(model.isDropTargeted ? "سيبها هنا" : "اسحب ملفاتك هنا وخدها وقت ما تحتاجها", systemImage: "tray.and.arrow.down.fill")
-                        .font(.system(size: 13, weight: .medium)).foregroundStyle(model.isDropTargeted ? model.sky : .ink2)
+                        .font(.ui(size: 13, weight: .medium)).foregroundStyle(model.isDropTargeted ? model.sky : .ink2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 4) { ForEach(model.files, id: \.self) { FileTile(url: $0) { model.remove($0) } } } }
                         Spacer(minLength: 0)
-                        Button("فضّي الكل", action: model.clearFiles).buttonStyle(IslandButtonStyle()).font(.system(size: 11.5, weight: .semibold))
+                        Button("فضّي الكل", action: model.clearFiles).buttonStyle(IslandButtonStyle()).font(.ui(size: 11.5, weight: .semibold))
                     }
                 }
             }
@@ -208,13 +208,13 @@ private struct FileTile: View {
     var body: some View {
         VStack(spacing: 4) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 42, height: 42)
-            Text(url.lastPathComponent).font(.system(size: 11)).lineLimit(1).truncationMode(.middle)
+            Text(url.lastPathComponent).font(.ui(size: 11)).lineLimit(1).truncationMode(.middle)
         }
         .frame(width: 88, height: 70)
         .background(hovering ? Color.raised : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(alignment: .topLeading) {
             if hovering {
-                Button { remove(url) } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 14)) }
+                Button { remove(url) } label: { Image(systemName: "xmark.circle.fill").font(.ui(size: 14)) }
                     .buttonStyle(.plain).padding(3).help("شيل من القائمة").accessibilityLabel("شيل من القائمة")
             }
         }
@@ -236,11 +236,11 @@ struct ClipboardView: View {
         let items = model.clipboard.items
         if !model.prefs.keepsClipboard {
             VStack(spacing: 8) {
-                Text("حفظ اللي بتنسخه مقفول").font(.system(size: 13)).foregroundStyle(Color.ink2)
-                Button("شغّله") { model.prefs.keepsClipboard = true }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                Text("حفظ اللي بتنسخه مقفول").font(.ui(size: 13)).foregroundStyle(Color.ink2)
+                Button("شغّله") { model.prefs.keepsClipboard = true }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
             }
         } else if items.isEmpty {
-            Text("انسخ أي نص وهتلاقيه هنا. كلمات السر مش بتتسجل.").font(.system(size: 13)).foregroundStyle(Color.ink2)
+            Text("انسخ أي نص وهتلاقيه هنا. كلمات السر مش بتتسجل.").font(.ui(size: 13)).foregroundStyle(Color.ink2)
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -251,7 +251,7 @@ struct ClipboardView: View {
                     Spacer()
                     Text("اضغط على أي حاجة تنسخها تاني").foregroundStyle(Color.ink2)
                 }
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.ui(size: 11.5, weight: .semibold))
             }
         }
     }
@@ -263,9 +263,9 @@ struct ClipboardView: View {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Capsule().fill(copied == item.id ? Color.good : swatch(item.text) ?? model.sky).frame(height: 2.5)
-                Text(verbatim: String(item.text.prefix(300))).font(.system(size: 13, weight: .medium)).lineLimit(5).multilineTextAlignment(.leading)
+                Text(verbatim: String(item.text.prefix(300))).font(.ui(size: 13, weight: .medium)).lineLimit(5).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                if copied == item.id { Text("اتنسخ").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Color.good) }
+                if copied == item.id { Text("اتنسخ").font(.ui(size: 11.5, weight: .semibold)).foregroundStyle(Color.good) }
             }
             .frame(width: 200, alignment: .leading).frame(maxHeight: .infinity).contentShape(Rectangle())
         }
@@ -294,7 +294,7 @@ struct MonitorView: View {
             metric("النت", "network", "↓ " + rate(s.down), "↑ " + rate(s.up), all.map { $0.down / peak }, .good)
             VStack(alignment: .leading, spacing: 8) {
                     CardTitle("الجهاز", "laptopcomputer")
-                    Text(verbatim: "فاضي \(gigabytes(UInt64(max(0, monitor.diskFree)))) من \(gigabytes(UInt64(monitor.diskTotal)))").font(.system(size: 12, weight: .semibold))
+                    Text(verbatim: "فاضي \(gigabytes(UInt64(max(0, monitor.diskFree)))) من \(gigabytes(UInt64(monitor.diskTotal)))").font(.ui(size: 12, weight: .semibold))
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.track)
@@ -303,9 +303,9 @@ struct MonitorView: View {
                     }
                     .frame(height: 5)
                     if let h = monitor.batteryHealth, let c = monitor.batteryCycles {
-                        Text(verbatim: "صحة البطارية \u{2066}\(h)%\u{2069} · \(c) شحنة").font(.system(size: 11.5, weight: .medium))
+                        Text(verbatim: "صحة البطارية \u{2066}\(h)%\u{2069} · \(c) شحنة").font(.ui(size: 11.5, weight: .medium))
                     }
-                    Text("الحرارة: \(thermal)").font(.system(size: 11.5)).foregroundStyle(Color.ink2)
+                    Text("الحرارة: \(thermal)").font(.ui(size: 11.5)).foregroundStyle(Color.ink2)
             }
             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -315,8 +315,8 @@ struct MonitorView: View {
     private func metric(_ name: String, _ symbol: String, _ value: String, _ note: String?, _ history: [Double], _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
                 CardTitle(name, symbol)
-                Text(verbatim: value).font(.system(size: 26, weight: .bold)).foregroundStyle(color)
-                Text(verbatim: note ?? " ").font(.system(size: 11)).foregroundStyle(Color.ink2)
+                Text(verbatim: value).font(.ui(size: 26, weight: .bold)).foregroundStyle(color)
+                Text(verbatim: note ?? " ").font(.ui(size: 11)).foregroundStyle(Color.ink2)
                 ZStack {
                     TrendLine(values: history, closed: true).fill(LinearGradient(colors: [color.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
                     TrendLine(values: history).stroke(color, lineWidth: 1.5)
@@ -356,9 +356,9 @@ struct ToolsView: View {
                 ForEach(QuickAction.all(model)) { a in
                     Button(action: a.run) {
                         VStack(spacing: 5) {
-                            Image(systemName: a.symbol).font(.system(size: 16, weight: .semibold))
+                            Image(systemName: a.symbol).font(.ui(size: 16, weight: .semibold))
                                 .foregroundStyle(a.isOn ? Color.onAccent : .ink).frame(width: 40, height: 40).background(a.isOn ? model.sky : .raised, in: Circle())
-                            Text(a.name).font(.system(size: 11.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(a.name).font(.ui(size: 11.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity).contentShape(Rectangle())
                     }
@@ -378,15 +378,15 @@ struct ToolsView: View {
         return VStack(spacing: 11) {
                 CardTitle("منع النوم", "cup.and.saucer.fill").frame(maxWidth: .infinity, alignment: .leading)
                 Button { k.isOn ? k.stop() : k.start(minutes: nil) } label: {
-                    Image(systemName: k.isOn ? "eye.fill" : "moon.zzz.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(k.isOn ? Color.onAccent : .ink)
+                    Image(systemName: k.isOn ? "eye.fill" : "moon.zzz.fill").font(.ui(size: 18, weight: .semibold)).foregroundStyle(k.isOn ? Color.onAccent : .ink)
                         .frame(width: 44, height: 44).background(k.isOn ? model.sky : .raised, in: Circle()).contentShape(Circle())
                 }
                 .buttonStyle(.plain).accessibilityLabel(k.isOn ? "سيب الماك ينام" : "امنع النوم")
-                Text(verbatim: k.until.map { "صاحي لحد \(AppModel.clock(minutes: minute($0)))" } ?? (k.isOn ? "صاحي على طول" : "الماك هينام عادي")).font(.system(size: 11)).foregroundStyle(Color.ink2)
+                Text(verbatim: k.until.map { "صاحي لحد \(AppModel.clock(minutes: minute($0)))" } ?? (k.isOn ? "صاحي على طول" : "الماك هينام عادي")).font(.ui(size: 11)).foregroundStyle(Color.ink2)
                 HStack(spacing: 4) {
                     ForEach([30, 60, 120], id: \.self) { m in Button(ArabicText.duration(minutes: m)) { k.start(minutes: m) }.buttonStyle(IslandButtonStyle(padding: 9)) }
                 }
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.ui(size: 11.5, weight: .semibold))
                 Spacer(minLength: 0)
         }
     }
@@ -398,25 +398,25 @@ struct ToolsView: View {
                 HStack {
                     CardTitle("السبحة", "circle.hexagongrid.fill")
                     Spacer()
-                    if !model.adhkar.isEmpty { Text(verbatim: "\(model.tasbeehIndex % model.adhkar.count + 1)/\(model.adhkar.count)").font(.system(size: 11.5)).foregroundStyle(Color.ink2) }
+                    if !model.adhkar.isEmpty { Text(verbatim: "\(model.tasbeehIndex % model.adhkar.count + 1)/\(model.adhkar.count)").font(.ui(size: 11.5)).foregroundStyle(Color.ink2) }
                 }
                 if let d = model.dhikr {
                     Button(action: model.tasbeeh) {
                         ZStack {
                             ProgressRing(value: Double(model.tasbeehCount) / Double(max(1, d.count)), color: model.sky, width: 4)
-                            Text(verbatim: "\(model.tasbeehCount)").font(.system(size: 19, weight: .bold, design: .rounded)).monospacedDigit()
+                            Text(verbatim: "\(model.tasbeehCount)").font(.ui(size: 19, weight: .bold)).monospacedDigit()
                         }
                         .frame(width: 72, height: 72).contentShape(Circle())
                     }
                     .buttonStyle(.plain).accessibilityLabel(d.text).accessibilityValue("\(model.tasbeehCount) من \(d.count)")
-                    Text(d.text).font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(d.text).font(.ui(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     HStack(spacing: 4) {
                         Button("اللي بعده", action: model.nextDhikr).buttonStyle(IslandButtonStyle(padding: 9))
                         Button("من الأول", action: model.restartTasbeeh).buttonStyle(IslandButtonStyle(padding: 9))
                     }
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.ui(size: 11, weight: .semibold))
                 } else {
-                    Button("اختار أذكارك") { model.openSettings(.worship) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold)).frame(maxHeight: .infinity)
+                    Button("اختار أذكارك") { model.openSettings(.worship) }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold)).frame(maxHeight: .infinity)
                 }
                 Spacer(minLength: 0)
         }

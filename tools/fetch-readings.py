@@ -16,6 +16,10 @@ HADITHS = """5382 3636 4177 65928 3762 3475 3581 3702 3716 4319 4560 4939 5332 5
 5866 3574 3777 4704 4717 5333 6209 6454 65087 65716 66132 2967 3219 3563 3584 4928 6103 10851 2979 3493 5449 5814 5913 5507
 3567 66245 66234 5545 3596 3232 5495 66225 4314 5800 58120""".split()
 
+# The hadith of the day in Ramadan: days 1 to 19, then the last ten nights, which start on the evening of the 20th.
+RAMADAN = "65491 4498 4196 3546 4438 66270 6271 4525 3738 6185 65512 6179 6105 4457 65240 65498 65513 65525 65497".split()
+LAST_TEN = "4202 4540 4944 3755 4545 65514 4459".split()
+
 # (source, first words, last words, times). The quotation runs from the first words to the last, letters compared without marks.
 THREE = [("112", None, None, 3), ("113", None, None, 3), ("114", None, None, 3)]
 BOTH = [("6093", "بسم الله الذي لا يضر", "وهو السميع العليم", 3),
@@ -32,6 +36,7 @@ SETS = {
                ("10948", "لا إله إلا الله وحده", "شيء قدير", 1),
                ("2:255", None, None, 1, "10950")] + [(a, b, c, 1, "65103") for a, b, c, d in THREE],
 }
+IFTAR = ("65511", "ذهب الظمأ", "إن شاء الله", 1)
 SURAHS = {112: 4, 113: 5, 114: 6}
 
 
@@ -87,7 +92,7 @@ def quote(text, first, last):
 def main():
     with ThreadPoolExecutor(6) as pool:
         verses = list(pool.map(verse, VERSES))
-        needed = dict.fromkeys(HADITHS + [str(x) for s in SETS.values() for i in s for x in (i[0], i[-1]) if str(x).isdigit() and int(x) > 200])
+        needed = dict.fromkeys(HADITHS + RAMADAN + LAST_TEN + [IFTAR[0]] + [str(x) for s in SETS.values() for i in s for x in (i[0], i[-1]) if str(x).isdigit() and int(x) > 200])
         hadiths = dict(zip(needed, pool.map(hadith, needed)))
         extra = {r: v for r, v in zip(["2:255"], [verse("2:255")])}
         surahs = {n: list(pool.map(verse, [f"{n}:{a}" for a in range(1, k + 1)])) for n, k in SURAHS.items()}
@@ -108,6 +113,7 @@ def main():
     version = re.search(r"[Vv](\d+\.\d+\.\d+)", re.sub(r"<[^>]+>", " ", page(f"https://quranenc.com/ar/browse/{TAFSIR}"))).group(1)
     data = {"tafsirVersion": version, "fetched": datetime.date.today().isoformat(),
             "verses": verses, "hadiths": list(hadiths.values()), "daily": [int(h) for h in HADITHS],
+            "ramadan": [int(h) for h in RAMADAN], "lastTen": [int(h) for h in LAST_TEN], "iftar": dhikr(IFTAR),
             "sets": {k: [dhikr(i) for i in v] for k, v in SETS.items()}}
     body = json.dumps(data, ensure_ascii=False, indent=0)
     assert '"###' not in body
@@ -117,7 +123,7 @@ def main():
     print(version, len(verses), len(hadiths), len(body))
     for v in verses:
         print(v["sura"], v["aya"], len(letters(v["text"])[0]), v["text"])
-    for h in HADITHS:
+    for h in HADITHS + RAMADAN + LAST_TEN:
         print(h, hadiths[h]["grade"], "|", hadiths[h]["title"])
     for k, s in data["sets"].items():
         for d in s:

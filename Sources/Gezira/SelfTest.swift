@@ -213,6 +213,25 @@ enum SelfTest {
         capture(c.panel, folder, "horizon-open-noon")
         await move(0, 800, wait: 1200)
 
+        // Ramadan, on a day of 1448.
+        check("the app's font is loaded", AppFont.isPlex)
+        let fasting = PrayerDay(date: ISO8601DateFormatter().date(from: "2027-02-16T10:00:00Z")!, city: model.city)
+        model.prefs.prayerAlerts = true
+        model.tick(fasting[.maghrib].addingTimeInterval(-600))
+        check("the last minutes before iftar show beside the notch", model.lastHourOfFast?.phase == .fasting && model.liveTime?.text == "10:00")
+        model.tick(fasting[.maghrib].addingTimeInterval(-1)); model.tick(fasting[.maghrib])
+        check("iftar is announced", model.alert?.title == "حان وقت الفطار" && model.isIftarTime)
+        let nextFajr = model.schedule.tomorrow[.fajr]
+        model.tick(nextFajr.addingTimeInterval(-46 * 60)); model.show(.init(symbol: "x.circle", title: "", sound: false), for: 60)
+        model.tick(nextFajr.addingTimeInterval(-45 * 60))
+        check("suhoor is announced", model.alert?.title == "وقت السحور")
+        model.show(.init(symbol: "x.circle", title: "", sound: false), for: 60); model.tick(nextFajr.addingTimeInterval(-44 * 60))
+        check("suhoor is announced once", model.alert?.title == "")
+        model.prefs.ramadan = false
+        check("Ramadan can be turned off", model.fast == nil && model.ramadanDay == nil)
+        model.prefs.ramadan = true
+        model.show(.init(symbol: "x.circle", title: "", sound: false), for: 0.1); model.tick(Date()); await pause(500)
+
         // Closed states
         model.toggleTimer(); await pause(700)
         check("timer shows beside the notch", model.presentation == .live)

@@ -29,6 +29,10 @@ The rings at the bottom left are your habits. The chart button beside them opens
 
 The line in the sky holds the verse of the day, and the hadith of the day from Asr on. In their time it offers the adhkar instead: after each prayer, in the morning until Dhuhr, and from Asr to Isha. Tap the words or the ring to count. **الحديث وشرحه** shows the hadith each one comes from. Finishing the morning's or evening's also ticks it on the prayer page, where **اقرا الأذكار** opens them at any time.
 
+In Ramadan the big words count down to iftar, then to the end of suhoor, and the fasting hours are coloured on the line. Suhoor is announced 45 minutes before Fajr; both alerts follow the prayer time alert. For half an hour from Maghrib the line in the sky holds what is said when breaking the fast. **Settings → General** turns this off, and moves the start of the Hijri month by a day.
+
+![Ramadan](screenshots/ramadan.png)
+
 Choose what this page shows in **Settings → General**.
 
 The colours follow the day. The island also comes in black, white and glass:

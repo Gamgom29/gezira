@@ -124,15 +124,15 @@ struct CalendarView: View {
     private var grid: some View {
         VStack(spacing: 2) {
             HStack(spacing: 6) {
-                Text(verbatim: monthTitle.string(from: month)).font(.system(size: 13, weight: .bold))
-                Text(verbatim: hijriMonth.string(from: month)).font(.system(size: 10.5)).foregroundStyle(Color.ink2)
+                Text(verbatim: monthTitle.string(from: month)).font(.ui(size: 13, weight: .bold))
+                Text(verbatim: hijriMonth.string(from: HijriDay.shifted(month, by: model.prefs.hijriShift))).font(.ui(size: 10.5)).foregroundStyle(Color.ink2)
                 Spacer()
                 IconButton(symbol: "chevron.right", label: "الشهر اللي فات", size: 10, frame: 20) { step(-1) }
                 IconButton(symbol: "circle.fill", label: "النهارده", size: 6, frame: 20) { month = model.now; selected = "" }
                 IconButton(symbol: "chevron.left", label: "الشهر الجاي", size: 10, frame: 20) { step(1) }
             }
             HStack(spacing: 0) {
-                ForEach(["س", "ح", "ن", "ث", "ر", "خ", "ج"], id: \.self) { Text($0).font(.system(size: 9.5, weight: .medium)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity) }
+                ForEach(["س", "ح", "ن", "ث", "ر", "خ", "ج"], id: \.self) { Text($0).font(.ui(size: 9.5, weight: .medium)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity) }
             }
             ForEach(Array(MonthGrid.weeks(containing: month).enumerated()), id: \.offset) { _, week in
                 HStack(spacing: 0) {
@@ -149,7 +149,7 @@ struct CalendarView: View {
         let busy = model.calendar.events[d] != nil || model.records.tasks.contains { $0.day == d && !$0.isDone }
         return Button { selected = d } label: {
             Text(verbatim: "\(Int(d.suffix(2)) ?? 0)")
-                .font(.system(size: 11.5, weight: isToday || isSelected ? .bold : .medium, design: .rounded)).monospacedDigit()
+                .font(.ui(size: 11.5, weight: isToday || isSelected ? .bold : .medium)).monospacedDigit()
                 .foregroundStyle(isToday ? Color.onAccent : .ink)
                 .frame(width: 34).frame(maxHeight: 27)
                 .background(isToday ? model.sky : isSelected ? .raised : .clear, in: Capsule())
@@ -169,8 +169,8 @@ struct CalendarView: View {
         let events = model.calendar.events[day] ?? [], tasks = model.records.tasks.filter { $0.day == day }
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 7) {
-                Text(verbatim: dayTitle.string(from: date)).font(.system(size: 13, weight: .bold))
-                Text(verbatim: hijriDay.string(from: date)).font(.system(size: 11, weight: .medium)).foregroundStyle(model.sky)
+                Text(verbatim: dayTitle.string(from: date)).font(.ui(size: 13, weight: .bold))
+                Text(verbatim: hijriDay.string(from: HijriDay.shifted(date, by: model.prefs.hijriShift))).font(.ui(size: 11, weight: .medium)).foregroundStyle(model.sky)
                 Spacer()
                 if model.calendar.hasAccess {
                     IconButton(symbol: "calendar.badge.plus", label: "افتح تطبيق Calendar", size: 13, frame: 24) {
@@ -179,7 +179,7 @@ struct CalendarView: View {
                 }
             }
             if events.isEmpty, tasks.isEmpty {
-                Text("مفيش حاجة في اليوم ده").font(.system(size: 12)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text("مفيش حاجة في اليوم ده").font(.ui(size: 12)).foregroundStyle(Color.ink2).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 3) {
@@ -194,13 +194,13 @@ struct CalendarView: View {
                                 Spacer()
                                 if let r = AppModel.timeRange(t) { Text(verbatim: r).monospacedDigit().foregroundStyle(Color.ink2) }
                             }
-                            .font(.system(size: 12.5, weight: .medium)).frame(height: 24)
+                            .font(.ui(size: 12.5, weight: .medium)).frame(height: 24)
                         }
                     }
                 }
             }
             TextField("تاسك في اليوم ده، واضغط Enter", text: $title)
-                .textFieldStyle(.plain).font(.system(size: 12)).padding(.horizontal, 10).frame(height: 25)
+                .textFieldStyle(.plain).font(.ui(size: 12)).padding(.horizontal, 10).frame(height: 25)
                 .background(Color.raised, in: Capsule())
                 .onSubmit { model.addTask(title, start: nil, end: nil, day: day); title = "" }
         }
@@ -214,20 +214,20 @@ struct CalendarView: View {
             if let link = e.link { Button("ادخل") { NSWorkspace.shared.open(link) }.buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent, padding: 9)) }
             Text(verbatim: e.isAllDay ? "طول اليوم" : model.clock(e.start)).monospacedDigit().foregroundStyle(Color.ink2)
         }
-        .font(.system(size: 12.5, weight: .medium)).frame(height: 24)
+        .font(.ui(size: 12.5, weight: .medium)).frame(height: 24)
         .accessibilityElement(children: .combine)
     }
 
     private var access: some View {
         let denied = model.calendar.isDenied
         return VStack(spacing: 9) {
-                Image(systemName: "calendar").font(.system(size: 22)).foregroundStyle(model.sky)
-                Text(denied ? "الإذن مقفول من إعدادات الماك" : "اعرض مواعيدك من تطبيق Calendar هنا").font(.system(size: 12)).multilineTextAlignment(.center)
+                Image(systemName: "calendar").font(.ui(size: 22)).foregroundStyle(model.sky)
+                Text(denied ? "الإذن مقفول من إعدادات الماك" : "اعرض مواعيدك من تطبيق Calendar هنا").font(.ui(size: 12)).multilineTextAlignment(.center)
                 Button(denied ? "افتح الإعدادات" : "اسمح بالوصول") {
                     if denied { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!) }
                     else { model.calendar.requestAccess() }
                 }
-                .buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent)).font(.system(size: 12, weight: .bold))
+                .buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent)).font(.ui(size: 12, weight: .bold))
             }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

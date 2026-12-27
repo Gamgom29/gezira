@@ -68,6 +68,8 @@ struct HorizonLine: View {
     let horizon: Horizon
     let radius: CGFloat
     let isCalling: Bool
+    /// In Ramadan the end of the fast has its own dot.
+    var marksIftar = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -85,6 +87,9 @@ struct HorizonLine: View {
                 edge.stroke(sky, style: style).clipShape(Passed(progress: horizon.progress, radius: radius))
             }
             .mask(LinearGradient(stops: fade, startPoint: .leading, endPoint: .trailing).padding(-10))
+            if marksIftar, let m = horizon.marks.first(where: { $0.prayer == .maghrib }) {
+                HorizonBody(progress: m.at, altitude: 0, size: 5.5, radius: radius, isMoon: false).fill(m.prayer.sky).brightness(0.12)
+            }
             HorizonBody(progress: horizon.progress, altitude: horizon.altitude, size: 12, radius: radius, isMoon: false).fill(.black)
             sun.fill(now).brightness(0.08).shadow(color: now.opacity(0.9), radius: 3.5)
         }

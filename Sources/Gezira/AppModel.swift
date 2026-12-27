@@ -72,6 +72,10 @@ final class AppModel {
     private(set) var sunTime: Date
     var today: String { DayKey.of(now) }
     var sky: Color { schedule.period(at: now).sky }
+    /// What Ramadan is waiting for now; nil in the rest of the year.
+    var fast: Fast? { prefs.ramadan ? Fast(now: now, schedule: schedule) : nil }
+    /// Today is a day of Ramadan, and which.
+    var ramadanDay: Int? { prefs.ramadan && schedule.today.hijri.isRamadan ? schedule.today.hijri.day : nil }
 
     // Focus
     var pomodoro: Pomodoro
@@ -111,6 +115,7 @@ final class AppModel {
     @ObservationIgnored private var alertTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var announcedTasks: Set<UUID> = []
+    @ObservationIgnored private var announcedSuhoor: Date?
     @ObservationIgnored private var announcedEvents: Set<String> = []
     @ObservationIgnored private var nextCompanion = Date.distantFuture
     @ObservationIgnored private var phrase = Int.random(in: 0..<Companion.phrases.count)
@@ -131,7 +136,7 @@ final class AppModel {
         prefs = p
         records = persists ? recordsFile.load(defaults: Records()) : Records()
         self.now = now
-        let s = PrayerSchedule(now: now, city: City.find(p.cityID))
+        let s = PrayerSchedule(now: now, city: City.find(p.cityID), hijriShift: p.hijriShift)
         schedule = s
         horizon = Horizon(now: now, schedule: s)
         sunTime = now
@@ -195,7 +200,7 @@ final class AppModel {
         now = date
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = city.timeZone
-        if !cal.isDate(previous, inSameDayAs: date) { schedule = PrayerSchedule(now: date, city: city) }
+        if !cal.isDate(previous, inSameDayAs: date) { schedule = PrayerSchedule(now: date, city: city, hijriShift: prefs.hijriShift) }
         moveSun()
 
         if countdown.finishIfDue(at: date) {
@@ -228,7 +233,13 @@ final class AppModel {
             }
         }
         if prefs.prayerAlerts, let p = schedule.justStarted(from: previous, to: date) {
-            show(.init(symbol: p.prayer.symbol, title: "حان وقت \(p.name)", detail: clock(p.date)), for: 20)
+            let isIftar = p.prayer == .maghrib && ramadanDay != nil
+            show(.init(symbol: p.prayer.symbol, title: "حان وقت \(isIftar ? "الفطار" : p.name)", detail: clock(p.date)), for: 20)
+        }
+        // Also when the Mac wakes up inside these minutes.
+        if prefs.prayerAlerts, let f = fast, f.phase == .suhoor, f.remaining(at: date) <= 45 * 60, announcedSuhoor != f.end {
+            announcedSuhoor = f.end
+            show(.init(symbol: Fast.Phase.suhoor.symbol, title: "وقت السحور", detail: "فاضل " + f.remainingText(at: date)), for: 20)
         }
         if date >= nextCompanion {
             if alert == nil, !isOpen { showCompanion() }
@@ -338,7 +349,18 @@ final class AppModel {
         if pomodoro.countdown.isActive { return (Countdown.format(pomodoro.countdown.remaining(at: now)), pomodoro.countdown.isRunning) }
         if countdown.isActive { return (Countdown.format(countdown.remaining(at: now)), countdown.isRunning) }
         if stopwatch.isRunning { return (Countdown.format(stopwatch.elapsed(at: now).rounded(.down)), true) }
+        if let f = lastHourOfFast { return (Countdown.format(f.remaining(at: now)), true) }
         return nil
+    }
+
+    var hadithOfTheDay: Hadith { Readings.all.hadith(on: now, ramadanDay: ramadanDay) }
+    /// The half hour from Maghrib in Ramadan.
+    var isIftarTime: Bool { ramadanDay != nil && (0..<1800).contains(now.timeIntervalSince(schedule.today[.maghrib])) }
+
+    /// The hour before iftar and before the end of suhoor shows beside the notch, unless something else is counting there.
+    var lastHourOfFast: Fast? {
+        guard !pomodoro.countdown.isActive, !countdown.isActive, !stopwatch.isRunning, let f = fast, f.remaining(at: now) < 3600 else { return nil }
+        return f
     }
 
     // MARK: Tasks and tasbeeh
@@ -419,7 +441,7 @@ final class AppModel {
 
     private func prefsChanged(from old: Preferences) {
         saveSoon()
-        if prefs.cityID != old.cityID { schedule = PrayerSchedule(now: now, city: city); moveSun() }
+        if prefs.cityID != old.cityID || prefs.hijriShift != old.hijriShift { schedule = PrayerSchedule(now: now, city: city, hijriShift: prefs.hijriShift); moveSun() }
         if prefs.companion.isEnabled != old.companion.isEnabled || prefs.companion.minutes != old.companion.minutes { scheduleCompanion() }
         if prefs.focus.work != old.focus.work, !pomodoro.countdown.isActive { pomodoro.setWork(minutes: prefs.focus.work) }
         guard persists else { return }
@@ -515,7 +537,7 @@ final class AppModel {
     /// Both sides of the notch are as wide as the longer text needs, so the title is never hidden behind the camera.
     private var alertSide: CGFloat {
         guard let alert else { return 0 }
-        let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        let font = NSFont.ui(ofSize: 13)
         func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
         return min(max(width(alert.title) + 52, width(alert.detail) + 30, 110), 330)
     }

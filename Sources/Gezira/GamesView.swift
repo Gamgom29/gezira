@@ -114,7 +114,7 @@ struct GamesView: View {
                 ForEach(GameKind.allCases, id: \.self) { k in
                     let on = g.kind == k
                     Button { g.kind = k } label: {
-                        Label(k.title, systemImage: k.symbol).font(.system(size: 13, weight: .semibold))
+                        Label(k.title, systemImage: k.symbol).font(.ui(size: 13, weight: .semibold))
                             .foregroundStyle(on ? model.sky : .ink)
                             .padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             .background(on ? Color.raised : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
@@ -151,19 +151,19 @@ struct GamesView: View {
             case .xo: stat("كسبت", g.xoWins); stat("خسرت", g.xoLosses)
             }
             Spacer(minLength: 0)
-            Text(hint(g)).font(.system(size: 11.5)).foregroundStyle(Color.ink2).fixedSize(horizontal: false, vertical: true)
+            Text(hint(g)).font(.ui(size: 11.5)).foregroundStyle(Color.ink2).fixedSize(horizontal: false, vertical: true)
             if g.kind == .xo {
                 Segments(items: [false, true], selection: Bindable(g).isHard, title: { $0 ? "صعب" : "سهل" })
             }
-            Button("من الأول", action: g.restart).buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent)).font(.system(size: 12.5, weight: .bold))
+            Button("من الأول", action: g.restart).buttonStyle(IslandButtonStyle(fill: model.sky, foreground: .onAccent)).font(.ui(size: 12.5, weight: .bold))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     private func stat(_ name: String, _ value: Int?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(.system(size: 11)).foregroundStyle(Color.ink2)
-            Text(verbatim: value.map(String.init) ?? "–").font(.system(size: 21, weight: .bold, design: .rounded)).monospacedDigit()
+            Text(name).font(.ui(size: 11)).foregroundStyle(Color.ink2)
+            Text(verbatim: value.map(String.init) ?? "–").font(.ui(size: 21, weight: .bold)).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }
@@ -238,9 +238,9 @@ private struct SnakeBoard: View {
             .accessibilityLabel("لوحة الثعبان، \(s.score) نقطة")
             if !game.isPlaying {
                 VStack(spacing: 8) {
-                    if s.isOver { Text("خبطت في نفسك").font(.system(size: 14, weight: .semibold)) }
+                    if s.isOver { Text("خبطت في نفسك").font(.ui(size: 14, weight: .semibold)) }
                     Button(s.isOver ? "العب تاني" : s.score > 0 || s.body[0].x != s.width / 3 ? "كمّل" : "ابدأ", action: game.play)
-                        .buttonStyle(IslandButtonStyle(fill: color, foreground: .onAccent, padding: 22)).font(.system(size: 14, weight: .bold))
+                        .buttonStyle(IslandButtonStyle(fill: color, foreground: .onAccent, padding: 22)).font(.ui(size: 14, weight: .bold))
                 }
                 .padding(14).background(.black.opacity(0.001))
             }
@@ -260,7 +260,7 @@ private struct TilesBoard: View {
                         let v = game.tiles.cells[r * 4 + c]
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(v == 0 ? Color.card : Color(hex: Self.colors[min(Self.colors.count - 1, v.trailingZeroBitCount - 1)]))
-                            .overlay { if v != 0 { Text(verbatim: "\(v)").font(.system(size: v > 999 ? 16 : 21, weight: .bold, design: .rounded)).foregroundStyle(.black) } }
+                            .overlay { if v != 0 { Text(verbatim: "\(v)").font(.ui(size: v > 999 ? 16 : 21, weight: .bold)).foregroundStyle(.black) } }
                             .animation(.easeOut(duration: 0.12), value: v)
                     }
                 }
@@ -292,7 +292,7 @@ private struct MemoryBoard: View {
                             RoundedRectangle(cornerRadius: 13, style: .continuous)
                                 .fill(up ? tint.opacity(card.isMatched ? 0.25 : 0.9) : Color.raised)
                                 .overlay {
-                                    if up { Image(systemName: Self.faces[card.face]).font(.system(size: 25)).foregroundStyle(card.isMatched ? tint : .black) }
+                                    if up { Image(systemName: Self.faces[card.face]).font(.ui(size: 25)).foregroundStyle(card.isMatched ? tint : .black) }
                                     else { Circle().fill(color.opacity(0.5)).frame(width: 9, height: 9) }
                                 }
                                 .contentShape(Rectangle())
@@ -320,7 +320,7 @@ private struct XOBoard: View {
                         Button { game.playXO(i) } label: {
                             RoundedRectangle(cornerRadius: 14, style: .continuous).fill(line.contains(i) ? Color.good.opacity(0.35) : .card)
                                 .overlay {
-                                    if let m { Image(systemName: m == .x ? "xmark" : "circle").font(.system(size: 32, weight: .bold)).foregroundStyle(m == .x ? color : .task) }
+                                    if let m { Image(systemName: m == .x ? "xmark" : "circle").font(.ui(size: 32, weight: .bold)).foregroundStyle(m == .x ? color : .task) }
                                 }
                                 .contentShape(Rectangle())
                         }

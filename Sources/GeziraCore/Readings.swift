@@ -72,6 +72,11 @@ public struct Readings: Decodable, Sendable {
     public let hadiths: [Hadith]
     /// The hadiths that take turns as the hadith of the day.
     public let daily: [Int]
+    /// In Ramadan: about fasting and its nights, then about the last ten nights.
+    let ramadan: [Int]
+    let lastTen: [Int]
+    /// Said when breaking the fast.
+    public let iftar: SetDhikr
     private let sets: [String: [SetDhikr]]
 
     public static let all: Readings = try! JSONDecoder().decode(Readings.self, from: Data(readingsJSON.utf8))
@@ -81,6 +86,12 @@ public struct Readings: Decodable, Sendable {
 
     public func verse(on date: Date) -> Verse { verses[Self.number(date) % verses.count] }
     public func hadith(on date: Date) -> Hadith { hadith(daily[Self.number(date) % daily.count])! }
+
+    /// The last ten nights start on the evening of the 20th.
+    public func hadith(on date: Date, ramadanDay: Int?) -> Hadith {
+        guard let d = ramadanDay else { return hadith(on: date) }
+        return hadith(d < 20 ? ramadan[(d - 1) % ramadan.count] : lastTen[(d - 20) % lastTen.count])!
+    }
 
     private static func number(_ date: Date) -> Int {
         let c = DayKey.calendar

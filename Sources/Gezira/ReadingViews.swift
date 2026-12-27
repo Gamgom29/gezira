@@ -2,9 +2,11 @@ import GeziraCore
 import SwiftUI
 
 enum ReadingPage: Hashable {
-    case daily, adhkar(DhikrSet)
+    case daily, iftar, adhkar(DhikrSet)
+    /// The one about iftar is there in Ramadan only.
+    static let ramadan: [ReadingPage] = [.daily, .iftar] + DhikrSet.allCases.map(ReadingPage.adhkar)
     static let all: [ReadingPage] = [.daily] + DhikrSet.allCases.map(ReadingPage.adhkar)
-    var title: String { switch self { case .daily: "آية وحديث"; case .adhkar(let s): s.name } }
+    var title: String { switch self { case .daily: "آية وحديث"; case .iftar: "عند الإفطار"; case .adhkar(let s): s.name } }
 }
 
 /// One quiet line in the sky: the adhkar when it is their time, else the verse of the day, and its hadith from Asr on.
@@ -16,13 +18,15 @@ struct ReadingLine: View {
         let sunIsLeft = model.scene.x < model.openSize.width / 2
         HStack(spacing: 8) {
             if !sunIsLeft { Spacer(minLength: 0) }
-            if let set = model.dueAdhkar {
+            if model.isIftarTime {
+                pill(Readings.all.iftar.text, symbol: Fast.Phase.fasting.symbol, color: model.sky) { model.read(.iftar) }
+            } else if let set = model.dueAdhkar {
                 pill(set.name, symbol: "book.closed.fill", color: model.sky) { model.read(.adhkar(set)) }
                 pill("آية وحديث اليوم") { model.read(.daily) }
             } else if model.now < model.schedule.today[.asr] {
-                pill(Readings.all.verse(on: model.now).text) { model.read(.daily) }
+                pill(Readings.all.verse(on: model.now).text, isQuran: true) { model.read(.daily) }
             } else {
-                pill(Readings.all.hadith(on: model.now).title) { model.read(.daily) }
+                pill(model.hadithOfTheDay.title) { model.read(.daily) }
             }
             if sunIsLeft { Spacer(minLength: 0) }
         }
@@ -30,13 +34,13 @@ struct ReadingLine: View {
     }
 
     /// The sky is bright near the horizon, so the words bring their own shade.
-    private func pill(_ text: String, symbol: String? = nil, color: Color = .ink, action: @escaping () -> Void) -> some View {
+    private func pill(_ text: String, symbol: String? = nil, color: Color = .ink, isQuran: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 11)) }
+                if let symbol { Image(systemName: symbol).font(.ui(size: 11)) }
                 Text(text).lineLimit(1)
             }
-            .font(.system(size: 13.5, weight: .medium)).foregroundStyle(color)
+            .font(isQuran ? .quran(size: 13.5) : .ui(size: 13.5, weight: .medium)).foregroundStyle(color)
             .padding(.horizontal, 10).frame(height: 28)
             .background(model.prefs.look == .sky ? Color.black.opacity(0.34) : .raised, in: Capsule())
             .contentShape(Capsule())
@@ -52,12 +56,13 @@ struct ReadingView: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Segments(items: ReadingPage.all, selection: Binding { page } set: { model.reading = $0 }, title: \.title)
+                Segments(items: model.ramadanDay != nil || page == .iftar ? ReadingPage.ramadan : ReadingPage.all, selection: Binding { page } set: { model.reading = $0 }, title: \.title)
                 Spacer()
-                Button("النهارده") { model.reading = nil }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                Button("النهارده") { model.reading = nil }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
             }
             switch page {
             case .daily: DailyReading(model: model)
+            case .iftar: IftarReading(model: model)
             case .adhkar(let set): AdhkarReader(model: model, set: set).id(set)
             }
         }
@@ -67,21 +72,21 @@ struct ReadingView: View {
 private struct DailyReading: View {
     let model: AppModel
     var body: some View {
-        let v = Readings.all.verse(on: model.now), h = Readings.all.hadith(on: model.now)
+        let v = Readings.all.verse(on: model.now), h = model.hadithOfTheDay
         HStack(alignment: .top, spacing: 24) {
-            column(v.text, size: 21, note: v.reference, heading: "التفسير الميسر", detail: v.meaning, source: "QuranEnc.com، نسخة \(Readings.all.tafsirVersion)", link: v.link)
+            column(v.text, font: .quran(size: 21), note: v.reference, heading: "التفسير الميسر", detail: v.meaning, source: "QuranEnc.com، نسخة \(Readings.all.tafsirVersion)", link: v.link)
             Rule()
-            column(h.text, size: 16, note: "\(h.from)، \(h.grade)", heading: "الشرح", detail: h.explanation, source: "HadeethEnc.com، بتاريخ \(Readings.all.fetched)", link: h.link)
+            column(h.text, font: .ui(size: 16, weight: .medium), note: "\(h.from)، \(h.grade)", heading: "الشرح", detail: h.explanation, source: "HadeethEnc.com، بتاريخ \(Readings.all.fetched)", link: h.link)
         }
     }
 
-    private func column(_ text: String, size: CGFloat, note: String, heading: String, detail: String, source: String, link: URL) -> some View {
+    private func column(_ text: String, font: Font, note: String, heading: String, detail: String, source: String, link: URL) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(text).font(.system(size: size, weight: .medium)).lineSpacing(5)
-                    Text(note).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(model.sky)
-                    Text("\(Text(heading).fontWeight(.semibold)): \(detail)").font(.system(size: 13.5)).lineSpacing(3).foregroundStyle(Color.ink2)
+                    Text(text).font(font).lineSpacing(5)
+                    Text(note).font(.ui(size: 12.5, weight: .semibold)).foregroundStyle(model.sky)
+                    Text("\(Text(heading).fontWeight(.semibold)): \(detail)").font(.ui(size: 13.5)).lineSpacing(3).foregroundStyle(Color.ink2)
                 }
                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -91,12 +96,31 @@ private struct DailyReading: View {
     }
 }
 
+private struct IftarReading: View {
+    let model: AppModel
+    var body: some View {
+        let d = Readings.all.iftar, h = Readings.all.hadith(d.hadith)!
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(d.text).font(.ui(size: 27, weight: .medium))
+                    Text(verbatim: "\(h.from)، \(h.grade)").font(.ui(size: 12.5, weight: .semibold)).foregroundStyle(model.sky)
+                    Text(h.text).font(.ui(size: 14.5, weight: .medium)).lineSpacing(4)
+                    Text(h.explanation).font(.ui(size: 13.5)).lineSpacing(3).foregroundStyle(Color.ink2)
+                }
+                .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            SourceLink(text: "HadeethEnc.com، بتاريخ \(Readings.all.fetched)", link: h.link)
+        }
+    }
+}
+
 private struct SourceLink: View {
     let text: String
     let link: URL
     var body: some View {
         Button { NSWorkspace.shared.open(link) } label: {
-            Text(verbatim: "المصدر: \u{2067}\(text)\u{2069}").font(.system(size: 11.5)).foregroundStyle(Color.ink2).underline().contentShape(Rectangle())
+            Text(verbatim: "المصدر: \u{2067}\(text)\u{2069}").font(.ui(size: 11.5)).foregroundStyle(Color.ink2).underline().contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(link.absoluteString)
     }
@@ -118,10 +142,11 @@ private struct AdhkarReader: View {
                     GeometryReader { g in ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 8) {
                             if showsHadith, let h {
-                                Text(h.text).font(.system(size: 14.5, weight: .medium)).lineSpacing(4)
-                                Text(h.explanation).font(.system(size: 13)).lineSpacing(3).foregroundStyle(Color.ink2)
+                                Text(h.text).font(.ui(size: 14.5, weight: .medium)).lineSpacing(4)
+                                Text(h.explanation).font(.ui(size: 13)).lineSpacing(3).foregroundStyle(Color.ink2)
                             } else {
-                                Text(d.text).font(.system(size: d.text.count > 330 ? 17 : d.text.count > 150 ? 19 : 25, weight: .medium)).lineSpacing(6)
+                                let size: CGFloat = d.text.count > 330 ? 17 : d.text.count > 150 ? 19 : 25
+                                Text(d.text).font(d.isQuran ? .quran(size: size) : .ui(size: size, weight: .medium)).lineSpacing(d.isQuran ? 6 : 2)
                             }
                         }
                         // A short one sits level with the ring.
@@ -130,8 +155,8 @@ private struct AdhkarReader: View {
                     .contentShape(Rectangle()).onTapGesture { if !showsHadith { count(i) } }
                     if let h {
                         HStack(spacing: 14) {
-                            Button(showsHadith ? "ارجع للذكر" : "الحديث وشرحه") { showsHadith.toggle() }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
-                            Text(verbatim: "\(h.from)، \(h.grade)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(model.sky).lineLimit(1)
+                            Button(showsHadith ? "ارجع للذكر" : "الحديث وشرحه") { showsHadith.toggle() }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
+                            Text(verbatim: "\(h.from)، \(h.grade)").font(.ui(size: 12.5, weight: .semibold)).foregroundStyle(model.sky).lineLimit(1)
                             Spacer(minLength: 0)
                             SourceLink(text: d.isQuran ? "QuranEnc.com، HadeethEnc.com" : "HadeethEnc.com، بتاريخ \(Readings.all.fetched)", link: h.link).fixedSize()
                         }
@@ -141,11 +166,11 @@ private struct AdhkarReader: View {
                     Button { count(i) } label: {
                         ZStack {
                             ProgressRing(value: Double(said) / Double(d.times), color: model.sky, width: 6)
-                            if said >= d.times { Image(systemName: "checkmark").font(.system(size: 30, weight: .bold)).foregroundStyle(model.sky) }
+                            if said >= d.times { Image(systemName: "checkmark").font(.ui(size: 30, weight: .bold)).foregroundStyle(model.sky) }
                             else {
                                 VStack(spacing: 0) {
-                                    Text(verbatim: "\(said)").font(.system(size: 32, weight: .bold, design: .rounded)).monospacedDigit()
-                                    Text(verbatim: "من \(d.times)").font(.system(size: 12)).foregroundStyle(Color.ink2)
+                                    Text(verbatim: "\(said)").font(.ui(size: 32, weight: .bold)).monospacedDigit()
+                                    Text(verbatim: "من \(d.times)").font(.ui(size: 12)).foregroundStyle(Color.ink2)
                                 }
                             }
                         }
@@ -154,7 +179,7 @@ private struct AdhkarReader: View {
                     .buttonStyle(.plain).accessibilityLabel(d.text).accessibilityValue("\(said) من \(d.times)")
                     HStack(spacing: 4) {
                         IconButton(symbol: "chevron.right", label: "اللي قبله", size: 13, frame: 28) { go(i - 1) }.disabled(i == 0).opacity(i == 0 ? 0.35 : 1)
-                        Text(verbatim: "\(i + 1) / \(all.count)").font(.system(size: 12.5, weight: .semibold)).monospacedDigit().frame(width: 50)
+                        Text(verbatim: "\(i + 1) / \(all.count)").font(.ui(size: 12.5, weight: .semibold)).monospacedDigit().frame(width: 50)
                         IconButton(symbol: "chevron.left", label: "اللي بعده", size: 13, frame: 28) { go(i + 1) }.disabled(i == all.count - 1).opacity(i == all.count - 1 ? 0.35 : 1)
                     }
                 }
@@ -162,9 +187,9 @@ private struct AdhkarReader: View {
             }
         } else {
             VStack(spacing: 12) {
-                Text("خلّصت \(set.name)").font(.system(size: 24, weight: .bold))
-                Text("ربنا يتقبل").font(.system(size: 15)).foregroundStyle(Color.ink2)
-                Button("من الأول") { model.records.restartDhikr(key) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                Text("خلّصت \(set.name)").font(.ui(size: 24, weight: .bold))
+                Text("ربنا يتقبل").font(.ui(size: 15)).foregroundStyle(Color.ink2)
+                Button("من الأول") { model.records.restartDhikr(key) }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

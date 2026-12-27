@@ -31,6 +31,19 @@ enum Sample {
         m.battery.setPreview(77, charging: true)
     }
 
+    /// Moves the model to a time on a day of Ramadan 1448.
+    static func ramadan(_ m: AppModel, _ day: Int, alerts: Bool = false, _ time: (PrayerDay) -> Date) {
+        let date = Calendar.current.date(from: DateComponents(year: 2027, month: 2, day: 7 + day, hour: 12))!
+        let t = time(PrayerDay(date: date, city: m.city))
+        m.prefs.prayerAlerts = false
+        fill(m, t)
+        m.tick(t.addingTimeInterval(-1))
+        m.prefs.prayerAlerts = true
+        if alerts || PrayerSchedule(now: t, city: m.city).isCalling(at: t) { m.tick(t) } else { m.prefs.prayerAlerts = false; m.tick(t) }
+        // Rendered later than an alert lasts.
+        if let a = m.alert { m.show(a, for: 600) }
+    }
+
     static let track = MusicService.Track(player: .music, id: "1", title: "اسم أغنية للتجربة", artist: "اسم الفنان", duration: 254, position: 96, isPlaying: true, updated: noon)
     static let lyrics = Lyrics.parse("[00:80.0]سطر أول للتجربة\n[00:90.0]سطر تاني للتجربة\n[00:95.0]السطر الشغال دلوقتي\n[01:50.0]سطر جاي بعده\n[02:00.0]وسطر كمان")
 }
@@ -77,6 +90,18 @@ enum Snapshot {
             ("read-prayer", open(.home) { m in m.read(.adhkar(.prayer)); for i in 0..<9 { for _ in 0..<Readings.all[.prayer][i].times { m.say(.prayer, i) } } }),
             ("read-white", open(.home) { m in m.prefs.look = .white; m.read(.adhkar(.evening)); for i in 0..<4 { for _ in 0..<3 { m.say(.evening, i) } } }),
             ("read-done", open(.home) { m in m.read(.adhkar(.evening)); for i in 0..<20 { for _ in 0..<3 where i < Readings.all[.evening].count { m.say(.evening, i) } } }),
+            ("ramadan", open(.home) { m in Sample.ramadan(m, 9) { $0[.asr].addingTimeInterval(1500) } }),
+            ("ramadan-iftar", open(.home) { m in Sample.ramadan(m, 9) { $0[.maghrib].addingTimeInterval(600) } }),
+            ("ramadan-night", open(.home) { m in Sample.ramadan(m, 9) { $0[.isha].addingTimeInterval(7200) } }),
+            ("ramadan-suhoor", open(.home) { m in Sample.ramadan(m, 9) { $0[.fajr].addingTimeInterval(-2400) } }),
+            ("ramadan-white", open(.home) { m in m.prefs.look = .white; Sample.ramadan(m, 9) { $0[.dhuhr].addingTimeInterval(-1500) } }),
+            ("ramadan-prayer", open(.prayer) { m in Sample.ramadan(m, 9) { $0[.asr].addingTimeInterval(1500) } }),
+            ("ramadan-ten", open(.home) { m in Sample.ramadan(m, 23) { $0[.asr].addingTimeInterval(1500) }; m.read(.daily) }),
+            ("ramadan-read", open(.home) { m in Sample.ramadan(m, 9) { $0[.maghrib].addingTimeInterval(600) }; m.read(.iftar) }),
+            ("live-iftar", Sample.model { m in Sample.ramadan(m, 9) { $0[.maghrib].addingTimeInterval(-1450) } }),
+            ("live-suhoor", Sample.model { m in Sample.ramadan(m, 9) { $0[.fajr].addingTimeInterval(-1450) } }),
+            ("alert-iftar", Sample.model { m in Sample.ramadan(m, 9) { $0[.maghrib] } }),
+            ("alert-suhoor", Sample.model { m in Sample.ramadan(m, 9, alerts: true) { $0[.fajr].addingTimeInterval(-2690) } }),
             ("prayer", open(.prayer) { _ in }),
             ("prayer-night", open(.prayer) { m in m.tick(m.schedule.today[.isha].addingTimeInterval(1800)) }),
             ("music-empty", open(.media) { _ in }),

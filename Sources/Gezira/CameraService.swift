@@ -140,7 +140,7 @@ struct CameraView: View {
                 }
                 if camera.flash { Color.white }
             }
-            .font(.system(size: 13, weight: .medium))
+            .font(.ui(size: 13, weight: .medium))
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .aspectRatio(16 / 10, contentMode: .fit)
             .accessibilityLabel("صورة الكاميرا")
@@ -160,7 +160,7 @@ struct CameraView: View {
                     }
                 }
                 Spacer()
-                Text("الصور بتتحفظ في Pictures/Gezira وبتظهر في الملفات").font(.system(size: 10)).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
+                Text("الصور بتتحفظ في Pictures/Gezira وبتظهر في الملفات").font(.ui(size: 10)).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
             }
             .disabled(camera.state != .running).opacity(camera.state == .running ? 1 : 0.5)
             .frame(width: 96)

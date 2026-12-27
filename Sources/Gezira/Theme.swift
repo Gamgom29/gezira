@@ -111,7 +111,7 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: size, weight: .semibold))
+                .font(.ui(size: size, weight: .semibold))
                 .frame(width: frame, height: frame)
                 .background(hovering ? Color.raised : .clear, in: Circle())
                 .contentShape(Circle())
@@ -206,7 +206,7 @@ struct CardTitle: View {
     let symbol: String
     init(_ text: String, _ symbol: String) { self.text = text; self.symbol = symbol }
     var body: some View {
-        Label(text, systemImage: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.ink2).lineLimit(1)
+        Label(text, systemImage: symbol).font(.ui(size: 12, weight: .medium)).foregroundStyle(Color.ink2).lineLimit(1)
     }
 }
 
@@ -225,7 +225,7 @@ struct Segments<T: Hashable>: View {
                         if let s = symbol(item) { Image(systemName: s) }
                         Text(title(item))
                     }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.ui(size: 12, weight: .semibold))
                 }
                 .buttonStyle(IslandButtonStyle(fill: on ? .raised : .clear, foreground: on ? .ink : .ink2))
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -312,7 +312,7 @@ struct WeekChart: View {
                 ForEach(days.indices, id: \.self) { i in
                     let weekday = DayKey.date(days[i]).map { DayKey.calendar.component(.weekday, from: $0) } ?? 1
                     Text(Self.letters[weekday - 1])
-                        .font(.system(size: 9, weight: i == days.count - 1 ? .bold : .regular))
+                        .font(.ui(size: 9, weight: i == days.count - 1 ? .bold : .regular))
                         .foregroundStyle(i == days.count - 1 ? Color.ink : .ink2)
                         .frame(maxWidth: .infinity)
                 }

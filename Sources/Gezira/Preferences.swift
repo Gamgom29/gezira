@@ -60,11 +60,15 @@ struct Preferences: Codable, Equatable {
     /// The line of sky under the notch.
     var horizon = true
     var clockStyle = ClockStyle.digits
-    var clockFont = ClockFont.rounded
+    var clockFont = ClockFont.standard
     /// 0 follows the colour of the sky.
     var clockColor: UInt32 = 0
     var chartStyle = ChartStyle.line
     var hiddenWidgets: Set<HomeWidget> = []
+    /// Ramadan comes and goes by itself with the Hijri date.
+    var ramadan = true
+    /// Days the local sighting of the moon is after the Umm al-Qura calendar.
+    var hijriShift = 0
     var prayerAlerts = true
     var taskAlerts = true
     var eventAlerts = true

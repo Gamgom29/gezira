@@ -40,8 +40,8 @@ struct Hero: View {
     var size: CGFloat = 36
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.system(size: size, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-            Text(verbatim: detail).font(.system(size: 15, weight: .medium)).foregroundStyle(Color.ink2).monospacedDigit().lineLimit(1)
+            Text(title).font(.ui(size: size, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(verbatim: detail).font(.ui(size: 15, weight: .medium)).foregroundStyle(Color.ink2).monospacedDigit().lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -51,7 +51,11 @@ private struct NextPrayer: View {
     let model: AppModel
     var body: some View {
         if model.isCalling, let p = model.schedule.today.moments.last(where: { $0.date <= model.sunTime.addingTimeInterval(59) }) {
-            Hero(title: "حان وقت \(p.name)", detail: model.clock(p.date))
+            Hero(title: "حان وقت \(p.prayer == .maghrib && model.ramadanDay != nil ? "الفطار" : p.name)", detail: model.clock(p.date))
+        } else if let f = model.fast {
+            // The prayer after it is worth a word only when it is not the same moment.
+            Hero(title: "\(f.phase.title) \(f.remainingText(at: model.now))",
+                 detail: model.next.date == f.end ? "\(model.next.name) \(model.clock(f.end))" : "\(model.next.name) \(model.timeToNext)", size: 30)
         } else {
             Hero(title: model.next.name, detail: model.timeToNext)
         }
@@ -67,8 +71,8 @@ struct PrayerLabels: View {
         ForEach(model.schedule.today.moments, id: \.prayer) { m in
             let isNext = m == model.next
             VStack(spacing: 0) {
-                Text(m.name).font(.system(size: 12.5, weight: isNext ? .bold : .medium)).foregroundStyle(isNext ? m.prayer.sky : .ink)
-                Text(verbatim: model.clock(m.date, suffix: false)).font(.system(size: 11.5, weight: .medium)).monospacedDigit().foregroundStyle(isNext ? m.prayer.sky : .ink2)
+                Text(m.name).font(.ui(size: 12.5, weight: isNext ? .bold : .medium)).foregroundStyle(isNext ? m.prayer.sky : .ink)
+                Text(verbatim: model.clock(m.date, suffix: false)).font(.ui(size: 11.5, weight: .medium)).monospacedDigit().foregroundStyle(isNext ? m.prayer.sky : .ink2)
             }
             .fixedSize().position(x: axis.x(Double(AppModel.minute(m.date))), y: line + 24)
             .accessibilityElement(children: .combine)
@@ -132,7 +136,7 @@ struct DayPlan {
     init(model: AppModel, axis: DayAxis) {
         let all = model.records.tasks(for: model.today)
         let timed = all.filter { $0.day == model.today && $0.start != nil && $0.end != nil }.sorted { $0.start! < $1.start! }
-        let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        let font = NSFont.ui(ofSize: 12)
         let sizes = timed.map { t -> (right: CGFloat, width: CGFloat, visible: CGFloat) in
             let right = axis.x(Double(t.start!)), width = max(6, right - axis.x(Double(max(t.end!, t.start! + 5))))
             let text = (t.title as NSString).size(withAttributes: [.font: font]).width + 20
@@ -159,7 +163,7 @@ private struct TaskBlock: View {
                 UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 2, bottomTrailingRadius: 7, topTrailingRadius: 7, style: .continuous)
                     .fill(color.opacity(task.isDone ? 0.12 : active ? 0.42 : 0.26)).frame(width: width)
                 Rectangle().fill(color).frame(width: 2.5)
-                Text(task.title).font(.system(size: 12, weight: .semibold)).lineLimit(1).strikethrough(task.isDone).padding(.leading, 9).padding(.trailing, 5)
+                Text(task.title).font(.ui(size: 12, weight: .semibold)).lineLimit(1).strikethrough(task.isDone).padding(.leading, 9).padding(.trailing, 5)
             }
             .frame(width: visible, height: 24, alignment: .leading)
             .opacity(task.isDone ? 0.55 : 1)
@@ -168,7 +172,7 @@ private struct TaskBlock: View {
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) {
             if hovering {
-                Button { model.removeTask(task) } label: { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).frame(width: 17, height: 17).background(.black.opacity(0.65), in: Circle()).foregroundStyle(.white).contentShape(Circle()) }
+                Button { model.removeTask(task) } label: { Image(systemName: "xmark").font(.ui(size: 8, weight: .bold)).frame(width: 17, height: 17).background(.black.opacity(0.65), in: Circle()).foregroundStyle(.white).contentShape(Circle()) }
                     .buttonStyle(.plain).padding(.trailing, 3).accessibilityLabel("امسح")
             }
         }
@@ -208,7 +212,7 @@ private struct Below<End: View>: View {
                 Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(t.isDone ? Color.good : isLate ? .bad : .ink2)
                 Text(t.title).lineLimit(1).strikethrough(t.isDone).foregroundStyle(t.isDone ? Color.ink2 : .ink)
             }
-            .font(.system(size: 12.5, weight: .medium)).fixedSize().frame(height: 28).contentShape(Rectangle())
+            .font(.ui(size: 12.5, weight: .medium)).fixedSize().frame(height: 28).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .contextMenu { Button("امسح", role: .destructive) { model.removeTask(t) } }
@@ -235,7 +239,7 @@ private struct TaskField: View {
                 DatePicker("إلى", selection: time(\.end), displayedComponents: .hourAndMinute).labelsHidden().datePickerStyle(.field).fixedSize()
             }
             TextField(model.draft == nil ? "تاسك جديدة، أو اضغط على ساعة في الخط" : "اكتبها واضغط Enter", text: $title)
-                .textFieldStyle(.plain).focused($focused).font(.system(size: 12.5)).onSubmit(add)
+                .textFieldStyle(.plain).focused($focused).font(.ui(size: 12.5)).onSubmit(add)
         }
         .padding(.leading, 3).padding(.trailing, 10)
         .frame(width: model.draft == nil ? 290 : 400, height: 28)
@@ -266,7 +270,7 @@ private struct HabitDots: View {
     var body: some View {
         let r = model.records
         if r.habits.isEmpty {
-            Button("ضيف عادة") { model.openSettings(.habits) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+            Button("ضيف عادة") { model.openSettings(.habits) }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) { ForEach(r.habits) { HabitRing(model: model, habit: $0, side: 28) } }
@@ -286,7 +290,7 @@ private struct HabitRing: View {
             ZStack {
                 Circle().fill(done >= 1 ? color : color.opacity(0.22))
                 if done < 1 { ProgressRing(value: done, color: color, width: 2.5) }
-                Image(systemName: done >= 1 ? "checkmark" : habit.symbol).font(.system(size: side * 0.4, weight: .bold)).foregroundStyle(done >= 1 ? .black : .ink)
+                Image(systemName: done >= 1 ? "checkmark" : habit.symbol).font(.ui(size: side * 0.4, weight: .bold)).foregroundStyle(done >= 1 ? .black : .ink)
             }
             .frame(width: side, height: side).contentShape(Circle())
         }
@@ -309,9 +313,9 @@ private struct WeekView: View {
         HStack(alignment: .top, spacing: 24) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("العادات").font(.system(size: 15, weight: .bold))
+                    Text("العادات").font(.ui(size: 15, weight: .bold))
                     Spacer()
-                    Button("العادات والأهداف") { model.openSettings(.habits) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                    Button("العادات والأهداف") { model.openSettings(.habits) }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
                 }
                 ScrollView(showsIndicators: false) {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], spacing: 10) { ForEach(r.habits) { row($0, week) } }
@@ -322,7 +326,7 @@ private struct WeekView: View {
                 WeekSummary(name: name, values: values, days: week, color: color, style: style).frame(width: 150)
             }
             VStack {
-                Button("النهارده") { model.showsWeek = false }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                Button("النهارده") { model.showsWeek = false }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
                 Spacer()
             }
         }
@@ -333,12 +337,12 @@ private struct WeekView: View {
         return HStack(spacing: 10) {
             HabitRing(model: model, habit: h, side: 34)
             VStack(alignment: .leading, spacing: 0) {
-                Text(h.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                Text(h.name).font(.ui(size: 13, weight: .semibold)).lineLimit(1)
                 HStack(spacing: 5) {
                     Text(verbatim: "\(r.habitCount(h, model.today))/\(h.target)").monospacedDigit()
                     if streak > 0 { Label("\(streak)", systemImage: "flame.fill").labelStyle(TightLabel()).foregroundStyle(color) }
                 }
-                .font(.system(size: 11.5, weight: .medium)).foregroundStyle(Color.ink2)
+                .font(.ui(size: 11.5, weight: .medium)).foregroundStyle(Color.ink2)
             }
             Spacer(minLength: 4)
             WeekChart(values: week.map { r.habitProgress(h, $0) }, days: week, style: model.prefs.chartStyle, color: color).frame(width: 110, height: 42)
@@ -356,9 +360,9 @@ struct WeekSummary: View {
     let style: ChartStyle
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(name).font(.system(size: 15, weight: .bold))
+            Text(name).font(.ui(size: 15, weight: .bold))
             Text(verbatim: "النهارده \u{2066}\(percent(values.last ?? 0))\u{2069}، والأسبوع \u{2066}\(percent(values.reduce(0, +) / Double(max(1, values.count))))\u{2069}")
-                .font(.system(size: 11.5)).foregroundStyle(Color.ink2).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                .font(.ui(size: 11.5)).foregroundStyle(Color.ink2).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
             WeekChart(values: values, days: days, style: style, color: color).frame(maxHeight: .infinity)
         }
     }
@@ -386,8 +390,8 @@ struct PrayerPage: View {
                 PrayerLabels(model: model, line: line)
                 ForEach(Prayer.obligatory, id: \.self) { p in ticks(p.recordID, p.name, p).position(x: x(model.schedule.today[p]), y: line + 69) }
                 VStack(spacing: 0) {
-                    Text("الضحى").font(.system(size: 12.5, weight: .medium))
-                    Text(verbatim: "بعد \u{2066}\(model.clock(duha, suffix: false))\u{2069}").font(.system(size: 11.5)).foregroundStyle(Color.ink2).monospacedDigit()
+                    Text("الضحى").font(.ui(size: 12.5, weight: .medium))
+                    Text(verbatim: "بعد \u{2066}\(model.clock(duha, suffix: false))\u{2069}").font(.ui(size: 11.5)).foregroundStyle(Color.ink2).monospacedDigit()
                 }
                 .fixedSize().position(x: duhaX, y: line + 24)
                 ticks(Records.duha, "الضحى", nil).position(x: duhaX, y: line + 69)
@@ -395,9 +399,9 @@ struct PrayerPage: View {
             .environment(\.layoutDirection, .leftToRight)
 
             HStack(spacing: 16) {
-                Text(verbatim: "الرواتب \(r.sunnahRakaas(day)) من 12").font(.system(size: 12.5, weight: .semibold)).monospacedDigit().fixedSize()
+                Text(verbatim: "الرواتب \(r.sunnahRakaas(day)) من 12").font(.ui(size: 12.5, weight: .semibold)).monospacedDigit().fixedSize()
                 ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 16) { ForEach(r.extras) { extra($0) } } }
-                Button("اقرا الأذكار") { model.read(.adhkar(model.dueAdhkar ?? .prayer)) }.buttonStyle(IslandButtonStyle()).font(.system(size: 12, weight: .semibold))
+                Button("اقرا الأذكار") { model.read(.adhkar(model.dueAdhkar ?? .prayer)) }.buttonStyle(IslandButtonStyle()).font(.ui(size: 12, weight: .semibold))
             }
             .frame(height: 28).padding(.horizontal, 30).padding(.top, line + 108)
         }
@@ -412,7 +416,7 @@ struct PrayerPage: View {
         let on = model.records.isDone(id, model.today)
         return VStack(spacing: 5) {
             Button { model.records.toggleWorship(id, model.today) } label: {
-                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 23, weight: .regular)).foregroundStyle(on ? model.sky : .ink)
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.ui(size: 23, weight: .regular)).foregroundStyle(on ? model.sky : .ink)
                     .frame(width: 60, height: 28).contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityLabel(name).accessibilityAddTraits(.isToggle).accessibilityValue(on ? "صليتها" : "لسه")
@@ -420,7 +424,7 @@ struct PrayerPage: View {
                 ForEach(Sunnah.all.filter { prayer != nil && $0.prayer == prayer }) { s in
                     let done = model.records.isDone(s.id, model.today)
                     Button { model.records.toggleWorship(s.id, model.today) } label: {
-                        Text(verbatim: "+\(s.rakaas)").font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(done ? Color.onAccent : .ink)
+                        Text(verbatim: "+\(s.rakaas)").font(.ui(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(done ? Color.onAccent : .ink)
                             .frame(width: 28, height: 19).background(done ? model.sky : .raised, in: Capsule()).contentShape(Capsule())
                     }
                     .buttonStyle(.plain).help(s.name).accessibilityLabel(s.name).accessibilityValue(done ? "خلصت" : "لسه")
@@ -435,7 +439,7 @@ struct PrayerPage: View {
         let on = model.records.isDone(e.id, model.today)
         return Button { model.records.toggleWorship(e.id, model.today) } label: {
             HStack(spacing: 5) { Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? model.sky : .ink2); Text(e.name) }
-                .font(.system(size: 12.5, weight: .medium)).fixedSize().frame(height: 28).contentShape(Rectangle())
+                .font(.ui(size: 12.5, weight: .medium)).fixedSize().frame(height: 28).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityAddTraits(.isToggle).accessibilityValue(on ? "خلصت" : "لسه")
     }
@@ -449,11 +453,12 @@ struct ClockFace: View {
     let date: Date
     let sky: Color
 
+    private var moon: Date { HijriDay.shifted(date, by: prefs.hijriShift) }
     private var accent: Color { prefs.clockColor == 0 ? sky : Color(hex: prefs.clockColor) }
     private var design: Font.Design {
         switch prefs.clockFont { case .standard: .default; case .rounded: .rounded; case .serif: .serif; case .mono: .monospaced }
     }
-    private func font(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font { .system(size: size, weight: weight, design: design) }
+    private func font(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font { .ui(size: size, weight: weight, design: design) }
 
     private static func formatter(_ format: String, hijri: Bool = false) -> DateFormatter {
         let f = DateFormatter()
@@ -505,15 +510,15 @@ struct ClockFace: View {
                 HStack(spacing: 8) {
                     Text(verbatim: Self.day.string(from: date)).font(font(46, .bold)).foregroundStyle(accent)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(Self.weekday.string(from: date)).font(font(13)); Text(Self.month.string(from: date)).font(.system(size: 11)).foregroundStyle(Color.ink2)
+                        Text(Self.weekday.string(from: date)).font(font(13)); Text(Self.month.string(from: date)).font(.ui(size: 11)).foregroundStyle(Color.ink2)
                         Text(verbatim: "\(time) \(half)").font(font(12))
                     }
                 }
             case .hijri:
                 HStack(spacing: 8) {
-                    Text(verbatim: Self.hijriDay.string(from: date)).font(font(46, .bold)).foregroundStyle(accent)
+                    Text(verbatim: Self.hijriDay.string(from: moon)).font(font(46, .bold)).foregroundStyle(accent)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(Self.hijriMonth.string(from: date)).font(font(13)); Text(verbatim: Self.hijriYear.string(from: date) + " هـ").font(.system(size: 11)).foregroundStyle(Color.ink2)
+                        Text(Self.hijriMonth.string(from: moon)).font(font(13)); Text(verbatim: Self.hijriYear.string(from: moon) + " هـ").font(.ui(size: 11)).foregroundStyle(Color.ink2)
                         Text(verbatim: "\(time) \(half)").font(font(12))
                     }
                 }
@@ -522,12 +527,12 @@ struct ClockFace: View {
                 HStack(spacing: 6) {
                     Text(verbatim: ">").foregroundStyle(accent); Text(verbatim: String(format: "%02d:%02d", h, m))
                 }
-                .font(.system(size: 24, weight: .semibold, design: .monospaced)).environment(\.layoutDirection, .leftToRight)
-                Text(verbatim: DayKey.of(date)).font(.system(size: 11, design: .monospaced)).foregroundStyle(Color.ink2)
+                .font(.ui(size: 24, weight: .semibold, design: .monospaced)).environment(\.layoutDirection, .leftToRight)
+                Text(verbatim: DayKey.of(date)).font(.ui(size: 11, design: .monospaced)).foregroundStyle(Color.ink2)
             }
             Spacer(minLength: 0)
             if style != .hijri {
-                Text(verbatim: Self.hijri.string(from: date) + " هـ").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(accent)
+                Text(verbatim: Self.hijri.string(from: moon) + " هـ").font(.ui(size: 11.5, weight: .semibold)).foregroundStyle(accent)
             }
         }
         .monospacedDigit().lineLimit(2).minimumScaleFactor(0.7)
@@ -537,13 +542,13 @@ struct ClockFace: View {
     }
 
     private var fullDate: some View {
-        Text(verbatim: Self.weekday.string(from: date) + "، " + Self.dayMonth.string(from: date)).font(.system(size: 11)).foregroundStyle(Color.ink2).lineLimit(1)
+        Text(verbatim: Self.weekday.string(from: date) + "، " + Self.dayMonth.string(from: date)).font(.ui(size: 11)).foregroundStyle(Color.ink2).lineLimit(1)
     }
     private func side(_ half: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(Self.weekday.string(from: date)).font(.system(size: 12, weight: .semibold))
-            Text(verbatim: Self.dayMonth.string(from: date)).font(.system(size: 10.5)).foregroundStyle(Color.ink2)
-            Text(half).font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
+            Text(Self.weekday.string(from: date)).font(.ui(size: 12, weight: .semibold))
+            Text(verbatim: Self.dayMonth.string(from: date)).font(.ui(size: 10.5)).foregroundStyle(Color.ink2)
+            Text(half).font(.ui(size: 11, weight: .bold)).foregroundStyle(accent)
         }
         .lineLimit(1).minimumScaleFactor(0.7)
     }
@@ -566,7 +571,7 @@ private struct Dial: View {
                 switch style {
                 case .numbered:
                     ForEach(1..<13) { n in
-                        Text("\(n)").font(.system(size: n % 3 == 0 ? 9.5 : 7.5, weight: n % 3 == 0 ? .bold : .regular)).foregroundStyle(n % 3 == 0 ? Color.ink : .ink2)
+                        Text("\(n)").font(.ui(size: n % 3 == 0 ? 9.5 : 7.5, weight: n % 3 == 0 ? .bold : .regular)).foregroundStyle(n % 3 == 0 ? Color.ink : .ink2)
                             .position(at(Double(n) / 12, r * 0.8, c))
                     }
                 case .minimal: ForEach(0..<4) { n in Circle().fill(Color.ink2).frame(width: 3, height: 3).position(at(Double(n) / 4, r * 0.82, c)) }

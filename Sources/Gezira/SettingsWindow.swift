@@ -80,6 +80,7 @@ struct SettingsDetail: View {
             }
         }
         .formStyle(.grouped)
+        .font(.ui(size: 13))
         .navigationTitle(page.title)
     }
 }
@@ -102,6 +103,10 @@ private struct GeneralPage: View {
             }
             Section("مواقيت الصلاة") {
                 Picker("المدينة", selection: $model.prefs.cityID) { ForEach(City.all) { Text($0.name).tag($0.id) } }
+            }
+            Section("رمضان والتاريخ الهجري") {
+                Toggle(isOn: $model.prefs.ramadan) { Text("وضع رمضان"); Text("بيشتغل لوحده في رمضان: عدّاد للفطار والسحور، وأحاديث عن الصيام. وتنبيه الفطار والسحور ماشي مع تنبيه وقت الصلاة.") }
+                Picker(selection: $model.prefs.hijriShift) { Text("قبل بيوم").tag(-1); Text("زي الحساب").tag(0); Text("بعد بيوم").tag(1) } label: { Text("بداية الشهر"); Text("الحساب بتقويم أم القرى. لو الرؤية عندك فرقت، عدّلها من هنا.") }.pickerStyle(.segmented)
             }
             Section("التنبيهات") {
                 Toggle("وقت الصلاة", isOn: $model.prefs.prayerAlerts)
@@ -328,7 +333,7 @@ private struct HabitsPage: View {
                 LabeledContent("الأيقونة") {
                     HStack(spacing: 4) {
                         ForEach(symbols, id: \.self) { s in
-                            Button { symbol = s } label: { Image(systemName: s).font(.system(size: 13)).frame(width: 25, height: 25).background(symbol == s ? Color.accentColor.opacity(0.3) : .clear, in: RoundedRectangle(cornerRadius: 6)).contentShape(Rectangle()) }.buttonStyle(.plain)
+                            Button { symbol = s } label: { Image(systemName: s).font(.ui(size: 13)).frame(width: 25, height: 25).background(symbol == s ? Color.accentColor.opacity(0.3) : .clear, in: RoundedRectangle(cornerRadius: 6)).contentShape(Rectangle()) }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -460,7 +465,7 @@ private struct CompanionPage: View {
                     ForEach(Companion.symbols, id: \.self) { s in
                         let on = c.symbol == s
                         Button { model.prefs.companion.symbol = s } label: {
-                            Image(systemName: s).font(.system(size: 15)).foregroundStyle(on ? .black : Color(hex: c.color)).frame(width: 36, height: 36)
+                            Image(systemName: s).font(.ui(size: 15)).foregroundStyle(on ? .black : Color(hex: c.color)).frame(width: 36, height: 36)
                                 .background(on ? Color(hex: c.color) : Color(white: 0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                         }
                         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])

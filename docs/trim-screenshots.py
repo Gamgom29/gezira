@@ -36,7 +36,7 @@ def save(im, name):
 
 
 for name, source in {
-    "home": "home", "week": "home-week", "reading": "read-daily", "adhkar": "read-morning", "prayer": "prayer", "calendar": "calendar", "music": "music", "radio": "radio", "youtube": "youtube",
+    "home": "home", "week": "home-week", "reading": "read-daily", "adhkar": "read-morning", "ramadan": "ramadan", "prayer": "prayer", "calendar": "calendar", "music": "music", "radio": "radio", "youtube": "youtube",
     "focus": "focus", "timer": "focus-timer", "files": "files", "clipboard": "clipboard", "camera": "camera",
     "game-snake": "game-snake", "game-2048": "game-tiles", "game-memory": "game-memory", "game-xo": "game-xo",
     "monitor": "monitor", "tools": "tools",
