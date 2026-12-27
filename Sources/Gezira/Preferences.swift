@@ -69,6 +69,14 @@ struct Preferences: Codable, Equatable {
     var ramadan = true
     /// Days the local sighting of the moon is after the Umm al-Qura calendar.
     var hijriShift = 0
+    var shortcut = Shortcut()
+    var showsReminders = false
+    /// Kept as the hidden ones, so that a new list shows by itself.
+    var hiddenReminderLists: Set<String> = []
+    /// Where new tasks go: a reminders list, or here when empty.
+    var newTaskList = ""
+    /// AI apps on this Mac may use the island.
+    var mcp = false
     var prayerAlerts = true
     var taskAlerts = true
     var eventAlerts = true

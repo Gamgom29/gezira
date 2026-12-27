@@ -9,9 +9,7 @@ APP=build/Gezira.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [ ! -f Resources/AppIcon.icns ]; then
-  swift Resources/make-icon.swift build/AppIcon.iconset
-  iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
-  rm -r build/AppIcon.iconset
+  swift Resources/make-brand.swift
 fi
 cp "$(swift build "${FLAGS[@]}" --show-bin-path)/Gezira" "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"

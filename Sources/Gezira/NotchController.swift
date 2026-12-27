@@ -24,6 +24,8 @@ final class NotchController {
     private var watchdog: Timer?
     /// Replaced by the self test, which must not move the user's pointer.
     var pointer: () -> NSPoint = { NSEvent.mouseLocation }
+    /// Opened by the shortcut: it stays until Esc, the shortcut again, or a click elsewhere, wherever the pointer is.
+    private(set) var isHeld = false
     private var dragCountAtMouseDown = NSPasteboard(name: .drag).changeCount
 
     init(model: AppModel) {
@@ -79,11 +81,37 @@ final class NotchController {
             MainActor.assumeIsolated { self?.handle(e) }
             return e
         }) { monitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in
+            guard e.keyCode == 53 else { return e }
+            let window = e.windowNumber
+            let closes = MainActor.assumeIsolated {
+                guard let self, window == self.panel.windowNumber, self.isHeld || self.isTyping else { return false }
+                self.close()
+                return true
+            }
+            return closes ? nil : e
+        }) { monitors.append(m) }
+    }
+
+    /// Opens today with the cursor in the task field, or closes it again. The self test must not take the keyboard.
+    func toggleFromKeyboard(takesKeyboard: Bool = true) {
+        if model.isOpen, isHeld { close(); return }
+        isHeld = true
+        model.tab = .home; model.showsWeek = false; model.reading = nil
+        if !model.isOpen { open() }
+        guard takesKeyboard else { return }
+        panel.makeKey()
+        Task { [weak self] in
+            // Once the field is on screen.
+            try? await Task.sleep(for: .milliseconds(120))
+            guard let self, self.isHeld else { return }
+            self.model.wantsTaskField += 1
+        }
     }
 
     private func handle(_ event: NSEvent) {
         if event.type == .leftMouseDown { dragCountAtMouseDown = NSPasteboard(name: .drag).changeCount }
-        if event.type == .leftMouseDown, isTyping, !pointerIsInside(margin: 6) { panel.makeFirstResponder(nil) }
+        if event.type == .leftMouseDown, isTyping || isHeld, !pointerIsInside(margin: 6) { isHeld = false; panel.makeFirstResponder(nil) }
         evaluate(draggingFile: event.type == .leftMouseDragged && isDraggingFile)
     }
 
@@ -127,12 +155,12 @@ final class NotchController {
             }
         } else {
             openTask?.cancel(); openTask = nil
-            guard model.isOpen, !model.isPinned, !isTyping, !buttonDown, closeTask == nil else { return }
+            guard model.isOpen, !model.isPinned, !isTyping, !isHeld, !buttonDown, closeTask == nil else { return }
             closeTask = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(280))
                 guard let self, !Task.isCancelled else { return }
                 self.closeTask = nil
-                if !self.pointerIsInside(margin: 6), !self.model.isPinned, !self.isTyping, NSEvent.pressedMouseButtons == 0 { self.close() }
+                if !self.pointerIsInside(margin: 6), !self.model.isPinned, !self.isTyping, !self.isHeld, NSEvent.pressedMouseButtons == 0 { self.close() }
             }
         }
     }
@@ -155,6 +183,7 @@ final class NotchController {
         openTask?.cancel(); openTask = nil
         closeTask?.cancel(); closeTask = nil
         watchdog?.invalidate(); watchdog = nil
+        isHeld = false
         panel.makeFirstResponder(nil)
         model.closed()
         panel.ignoresMouseEvents = true

@@ -1,5 +1,8 @@
 import AppKit
 
+// Started by an AI app: no island, only the line to the one that is open.
+if CommandLine.arguments.contains("--mcp") { Bridge.runHelper() }
+
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     if let dir = ProcessInfo.processInfo.environment["GEZIRA_SNAPSHOT"] {

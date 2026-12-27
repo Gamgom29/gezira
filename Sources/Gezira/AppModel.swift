@@ -100,12 +100,20 @@ final class AppModel {
     let monitor = MonitorService()
     let keepAwake = KeepAwake()
     let calendar = CalendarService()
+    let reminders = RemindersService()
     let camera = CameraService()
     let games = GameCenter()
     private(set) var isMicMuted = false
 
     @ObservationIgnored let airDropWatcher = AirDropWatcher()
     @ObservationIgnored var requestClose: () -> Void = {}
+    @ObservationIgnored let hotKey = HotKey()
+    /// The system refused the shortcut.
+    private(set) var shortcutFailed = false
+    @ObservationIgnored private lazy var bridge = BridgeServer { [weak self] in
+        guard let self else { throw MCP.Failure("Gezira is closing.") }
+        return try self.answer($0, from: $1)
+    }
     @ObservationIgnored var openSettings: (SettingsPage) -> Void = { _ in }
     @ObservationIgnored private let recordsFile: JSONFile<Records>
     @ObservationIgnored private let prefsFile: JSONFile<Preferences>
@@ -185,6 +193,9 @@ final class AppModel {
         }
         airDropWatcher.setRunning(prefs.airDropAlerts)
         isMicMuted = Audio.isMicMuted
+        applyShortcut()
+        loadReminders()
+        bridge.setRunning(prefs.mcp)
         scheduleCompanion()
 
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick(Date()) } }
@@ -200,7 +211,7 @@ final class AppModel {
         now = date
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = city.timeZone
-        if !cal.isDate(previous, inSameDayAs: date) { schedule = PrayerSchedule(now: date, city: city, hijriShift: prefs.hijriShift) }
+        if !cal.isDate(previous, inSameDayAs: date) { schedule = PrayerSchedule(now: date, city: city, hijriShift: prefs.hijriShift); loadReminders() }
         moveSun()
 
         if countdown.finishIfDue(at: date) {
@@ -313,6 +324,7 @@ final class AppModel {
         // Hovering the notch must never switch the camera on by itself.
         if tab == .camera { tab = .home }
         pruneFiles()
+        loadReminders()
         music.refresh()
         isMicMuted = Audio.isMicMuted
         youtube.resumeOnOpen()
@@ -365,13 +377,30 @@ final class AppModel {
 
     // MARK: Tasks and tasbeeh
 
-    func addTask(_ title: String, start: Int?, end: Int?, day: String? = nil) {
+    /// The new task's id, when it is kept here and not in the Reminders app.
+    @discardableResult
+    func addTask(_ title: String, start: Int?, end: Int?, day: String? = nil) -> UUID? {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
-        records.tasks.append(TaskItem(title: t, day: day ?? today, start: start, end: end))
+        guard !t.isEmpty else { return nil }
+        if prefs.showsReminders, !prefs.newTaskList.isEmpty, reminders.add(t, day: day ?? today, start: start, to: prefs.newTaskList) { return nil }
+        let new = TaskItem(title: t, day: day ?? today, start: start, end: end)
+        records.tasks.append(new)
+        return new.id
     }
 
+    /// The day's own tasks and its reminders, with the late ones when the day is today.
+    func allTasks(for day: String) -> [TaskItem] {
+        var r = Records()
+        r.tasks = records.tasks + reminders.tasks
+        return day == today ? r.tasks(for: day) : r.tasks.filter { $0.day == day }.sorted { ($0.start ?? 9999) < ($1.start ?? 9999) }
+    }
+
+    func loadReminders() { if persists { reminders.load(isOn: prefs.showsReminders, hidden: prefs.hiddenReminderLists) } }
+    func stopBridge() { bridge.setRunning(false) }
+    func applyShortcut() { if persists { shortcutFailed = !hotKey.set(prefs.shortcut) } }
+
     func toggleTask(_ t: TaskItem) {
+        if reminders.contains(t) { reminders.toggle(t); return }
         guard let i = records.tasks.firstIndex(where: { $0.id == t.id }) else { return }
         records.tasks[i].isDone.toggle()
         // A task carried over counts on the day it gets done.
@@ -445,6 +474,9 @@ final class AppModel {
         if prefs.companion.isEnabled != old.companion.isEnabled || prefs.companion.minutes != old.companion.minutes { scheduleCompanion() }
         if prefs.focus.work != old.focus.work, !pomodoro.countdown.isActive { pomodoro.setWork(minutes: prefs.focus.work) }
         guard persists else { return }
+        if prefs.shortcut != old.shortcut { applyShortcut() }
+        if prefs.showsReminders != old.showsReminders || prefs.hiddenReminderLists != old.hiddenReminderLists { loadReminders() }
+        if prefs.mcp != old.mcp { bridge.setRunning(prefs.mcp) }
         if prefs.keepsClipboard != old.keepsClipboard { clipboard.setRunning(prefs.keepsClipboard) }
         if prefs.airDropAlerts != old.airDropAlerts { airDropWatcher.setRunning(prefs.airDropAlerts) }
     }

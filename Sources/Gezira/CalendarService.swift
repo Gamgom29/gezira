@@ -63,6 +63,12 @@ final class CalendarService {
         upcoming = read(now, now.addingTimeInterval(86400)).filter { !$0.isAllDay && $0.start > now }
     }
 
+    /// When the day is taken, without what for; nil without access.
+    func busy(on day: String) -> [(start: Date, end: Date)]? {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess, !isPreview, let noon = DayKey.date(day), let d = DayKey.calendar.dateInterval(of: .day, for: noon) else { return nil }
+        return read(d.start, d.end).filter { !$0.isAllDay }.map { (max($0.start, d.start), min($0.end, d.end)) }
+    }
+
     private func read(_ from: Date, _ to: Date) -> [Event] {
         store.events(matching: store.predicateForEvents(withStart: from, end: to, calendars: nil)).map { e in
             Event(id: (e.eventIdentifier ?? "") + "\(e.startDate.timeIntervalSince1970)", title: e.title ?? "من غير اسم", start: e.startDate, end: e.endDate, isAllDay: e.isAllDay,
@@ -146,7 +152,7 @@ struct CalendarView: View {
 
     private func cell(_ d: String) -> some View {
         let isToday = d == model.today, isSelected = d == day
-        let busy = model.calendar.events[d] != nil || model.records.tasks.contains { $0.day == d && !$0.isDone }
+        let busy = model.calendar.events[d] != nil || (model.records.tasks + model.reminders.tasks).contains { $0.day == d && !$0.isDone }
         return Button { selected = d } label: {
             Text(verbatim: "\(Int(d.suffix(2)) ?? 0)")
                 .font(.ui(size: 11.5, weight: isToday || isSelected ? .bold : .medium)).monospacedDigit()
@@ -166,7 +172,7 @@ struct CalendarView: View {
 
     private var agenda: some View {
         let date = DayKey.date(day) ?? model.now
-        let events = model.calendar.events[day] ?? [], tasks = model.records.tasks.filter { $0.day == day }
+        let events = model.calendar.events[day] ?? [], tasks = (model.records.tasks + model.reminders.tasks).filter { $0.day == day }
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 7) {
                 Text(verbatim: dayTitle.string(from: date)).font(.ui(size: 13, weight: .bold))
@@ -187,7 +193,7 @@ struct CalendarView: View {
                         ForEach(tasks) { t in
                             HStack(spacing: 7) {
                                 Button { model.toggleTask(t) } label: {
-                                    Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(t.isDone ? Color.good : .task).contentShape(Rectangle())
+                                    Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(t.isDone ? Color.good : model.reminders.color(t) ?? .task).contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain).accessibilityLabel(t.isDone ? "رجّعها" : "خلصت").accessibilityValue(t.title)
                                 Text(t.title).lineLimit(1).strikethrough(t.isDone)

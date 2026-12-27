@@ -30,7 +30,7 @@ extension Fast.Phase {
 
 extension AppModel {
     var axis: DayAxis {
-        let timed = records.tasks.filter { $0.day == today }.flatMap { [$0.start, $0.end].compactMap { $0 } }
+        let timed = (records.tasks + reminders.tasks).filter { $0.day == today }.flatMap { [$0.start, $0.end].compactMap { $0 } }
         return DayAxis(prayers: schedule.today.moments.map { Self.minute($0.date) }, including: timed, width: openSize.width, margin: SceneLayout.margin)
     }
 

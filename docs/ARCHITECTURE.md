@@ -40,6 +40,10 @@ The size of the notch comes from `NSScreen`: the safe area gives its height, and
 
 `HijriDay` is the Umm al-Qura date of the city, moved by the user's correction for the local sighting. `Fast` says what a moment of Ramadan is waiting for: Maghrib by day and Fajr by night, from the Maghrib before the first day to the Maghrib of the last.
 
+`RemindersService` reads the Reminders app and hands its items over as `TaskItem`s that are never saved with the island's own; ticking one goes back to its source.
+
+`MCP` holds the protocol and checks every call. An AI app starts the same program with `--mcp`: that copy has no interface, speaks JSON-RPC on standard input and output, and passes each call to the running app through `mcp.sock`, a socket file only the user can open. `BridgeServer` answers it, and exists only while the setting is on.
+
 `SkyColors` blends between fixed sets of colours at the day's prayer times. A test checks every five minutes of a day that white text stays readable on them. `DayAxis` turns minutes into places on the horizon and back, right to left.
 
 `AppModel.scene` says where the horizon and the sun are for the current page. Pages with a lot in them raise the horizon to a band under the notch. In music and focus the sun follows the song or the timer. The island keeps one width (except YouTube, which can be widened), so the words beside the notch never move.

@@ -40,6 +40,30 @@ The colours follow the day. The island also comes in black, white and glass:
 ![White](screenshots/look-white.png)
 ![Glass](screenshots/look-glass.png)
 
+## Reminders and AI
+
+**Settings → الربط** connects the island to other apps.
+
+![The connections page](screenshots/settings-connections.png)
+
+**Reminders.** Turn them on, allow the access, and choose the lists. A reminder with a time stands on the line for half an hour, because reminders have no end; the others wait under it. Late ones show for a week. New tasks can go to one of your lists instead of the island. Reminders are deleted in their own app only, they are announced by the Mac and not by the island, and the history and charts count the island's own tasks.
+
+**AI.** Turn it on, then:
+
+- *Claude Code:* press **انسخ** and run the copied command in Terminal.
+- *Claude Desktop:* press **اربط**, then quit Claude and open it again. Your other settings stay, and the old file is kept beside the new one.
+- *Other apps:* press **انسخ** and put the copied settings in the app's MCP file. If the file already has `mcpServers`, add only the `gezira` part inside it.
+
+| Tool | What it does |
+|---|---|
+| `get_day` | Prayer times, tasks, busy times without their titles, and the focus session of a day |
+| `add_tasks` | Adds up to 30 tasks, with or without a time |
+| `set_task_done` | Ticks a task, or clears it |
+| `start_focus`, `stop_focus` | A focus session of 1 to 120 minutes |
+| `show_alert` | One short line beside the notch |
+
+Gezira has to be open. Keep it in Applications: the copied settings hold its place.
+
 ## Prayer
 
 ![Prayer](screenshots/prayer.png)

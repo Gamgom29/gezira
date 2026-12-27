@@ -1,3 +1,5 @@
+![Gezira: the sun behind an island on the horizon](docs/brand/cover-en.png)
+
 # Gezira · جزيرة
 
 **[اقرأها بالعربي](README.ar.md)**
@@ -25,6 +27,14 @@ A quiet line in the sky shows the verse of the day, and its hadith from Asr on. 
 In Ramadan the island counts down to iftar by day and to the end of suhoor by night, marks the fast on the horizon, and announces both. The last hour before each shows beside the closed notch. The hadith of the day turns to fasting, then to the last ten nights. It starts and ends by itself with the Umm al-Qura calendar, and one setting moves it a day when your local sighting differs.
 
 ![A day of Ramadan](docs/screenshots/ramadan.png)
+
+## Your reminders, and your AI
+
+Reminders from Apple's Reminders app can sit on the horizon beside your tasks. Tick one here and it is ticked on your iPhone too, when its list is on iCloud.
+
+![Reminders on the horizon](docs/screenshots/reminders.png)
+
+AI apps on your Mac, such as Claude Code and Claude Desktop, can use the island through [MCP](https://modelcontextprotocol.io): "plan my day around the prayers", "start 25 minutes of focus", "tell me at the notch when you finish". It is off until you turn it on in **Settings → الربط**, and it cannot delete anything.
 
 ## The line under the closed notch
 
@@ -58,6 +68,7 @@ open build/Gezira.app
 ## Use
 
 - **Open:** rest the pointer on the notch. It closes when you leave; the pin keeps it open.
+- **From the keyboard:** ⌃⌥G opens today in any app, with the cursor in the task field. Enter adds, Esc closes. Change it in Settings.
 - **Drop files:** drag any file to the notch to keep it in the tray.
 - **Add a task at a time:** press an hour on the horizon, or drag across a stretch of it.
 - **Settings and quit:** use the gear in the open island. The Quit button is at the end of the General page.
@@ -80,6 +91,7 @@ Each is asked for only when you use the feature that needs it. The rest works wi
 | Automation (Music, Spotify) | Showing and controlling the current song |
 | Automation (System Events) | The dark mode switch |
 | Calendar | Showing your events. Read only |
+| Reminders | Showing your reminders, ticking them, and adding to them if you choose a list. Off by default |
 | Camera | The mirror tab. On only while that tab is open |
 | Screen Recording | Text from screen and screenshots |
 | Downloads folder | The AirDrop alert, off by default |
@@ -90,10 +102,13 @@ No account, no analytics and no server of ours. Your data stays in `~/Library/Ap
 
 The app reaches the internet for: radio streams, YouTube (the videos and channel feeds), and song lyrics, for which the song's title and artist are sent to [lrclib.net](https://lrclib.net). Prayer times are calculated on your Mac.
 
+The AI connection is off by default and opens no network port. When you turn it on, what an AI app reads (prayer times, tasks, shown reminders, and when your calendar is busy, without the titles) goes to the company behind that app.
+
 ## Good to know
 
 - The interface is in Egyptian Arabic only.
 - Prayer times cover 20 cities and are calculated astronomically, so they can differ by a minute or two from your local mosque.
+- macOS may ask for permissions again after an update, because the app is not signed with an Apple certificate.
 - It is tested on a MacBook Air M3 with macOS 26. The Intel build has not been run on an Intel Mac.
 
 ## Development
@@ -103,6 +118,8 @@ The app reaches the internet for: radio streams, YouTube (the videos and channel
 ```bash
 swift test
 ```
+
+The logo files are in [docs/brand](docs/brand), drawn by [make-brand.swift](Resources/make-brand.swift): the island is the notch turned over.
 
 ## Licence
 

@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller = NotchController(model: model)
         let settings = SettingsWindow(model: model)
         self.settings = settings
+        model.hotKey.action = { [weak self] in self?.controller?.toggleFromKeyboard() }
         model.openSettings = { [weak self] page in
             self?.controller?.close()
             settings.show(page)
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         model.saveNow()
+        model.stopBridge()
         model.keepAwake.stop()
     }
 

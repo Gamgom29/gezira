@@ -134,7 +134,7 @@ struct DayPlan {
     let rest: [TaskItem]
 
     init(model: AppModel, axis: DayAxis) {
-        let all = model.records.tasks(for: model.today)
+        let all = model.allTasks(for: model.today)
         let timed = all.filter { $0.day == model.today && $0.start != nil && $0.end != nil }.sorted { $0.start! < $1.start! }
         let font = NSFont.ui(ofSize: 12)
         let sizes = timed.map { t -> (right: CGFloat, width: CGFloat, visible: CGFloat) in
@@ -157,7 +157,7 @@ private struct TaskBlock: View {
     @State private var hovering = false
 
     var body: some View {
-        let active = task.isActive(on: model.today, minute: model.minuteOfDay), color = active ? Color.good : .task
+        let active = task.isActive(on: model.today, minute: model.minuteOfDay), color = active ? Color.good : model.reminders.color(task) ?? .task, isReminder = model.reminders.contains(task)
         Button { model.toggleTask(task) } label: {
             ZStack(alignment: .leading) {
                 UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 2, bottomTrailingRadius: 7, topTrailingRadius: 7, style: .continuous)
@@ -171,16 +171,29 @@ private struct TaskBlock: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) {
-            if hovering {
+            if hovering, !isReminder {
                 Button { model.removeTask(task) } label: { Image(systemName: "xmark").font(.ui(size: 8, weight: .bold)).frame(width: 17, height: 17).background(.black.opacity(0.65), in: Circle()).foregroundStyle(.white).contentShape(Circle()) }
                     .buttonStyle(.plain).padding(.trailing, 3).accessibilityLabel("امسح")
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
         .onHover { hovering = $0 }
-        .contextMenu { Button("امسح", role: .destructive) { model.removeTask(task) } }
+        .contextMenu { TaskMenu(model: model, task: task) }
         .help(task.title + "\n" + (AppModel.timeRange(task) ?? ""))
         .accessibilityLabel(task.title).accessibilityValue(task.isDone ? "خلصت" : AppModel.timeRange(task) ?? "")
+    }
+}
+
+/// A reminder is deleted in its own app only.
+private struct TaskMenu: View {
+    let model: AppModel
+    let task: TaskItem
+    var body: some View {
+        if model.reminders.contains(task) {
+            Button("افتح التذكيرات") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Reminders.app")) }
+        } else {
+            Button("امسح", role: .destructive) { model.removeTask(task) }
+        }
     }
 }
 
@@ -209,13 +222,13 @@ private struct Below<End: View>: View {
         let isLate = t.day < model.today
         return Button { model.toggleTask(t) } label: {
             HStack(spacing: 5) {
-                Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(t.isDone ? Color.good : isLate ? .bad : .ink2)
+                Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(t.isDone ? Color.good : isLate ? .bad : model.reminders.color(t) ?? .ink2)
                 Text(t.title).lineLimit(1).strikethrough(t.isDone).foregroundStyle(t.isDone ? Color.ink2 : .ink)
             }
             .font(.ui(size: 12.5, weight: .medium)).fixedSize().frame(height: 28).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contextMenu { Button("امسح", role: .destructive) { model.removeTask(t) } }
+        .contextMenu { TaskMenu(model: model, task: t) }
         .help(isLate ? "متأخرة من يوم تاني" : AppModel.timeRange(t) ?? t.title)
         .accessibilityValue(t.isDone ? "خلصت" : isLate ? "متأخرة" : "لسه")
     }

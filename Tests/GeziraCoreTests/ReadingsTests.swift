@@ -22,10 +22,13 @@ struct ReadingsTests {
         for set in DhikrSet.allCases {
             #expect(r[set].count > 7)
             for d in r[set] where !d.isQuran {
-                #expect(r.hadiths.contains { $0.text.contains(d.text) }, "\(d.text)")
+                // Only the first of the evening is taken from the explanation, which has it in full.
+                let isFromExplanation = set == .evening && d.hadith == 5490
+                #expect(r.hadiths.contains { (isFromExplanation ? $0.explanation : $0.text).contains(d.text) }, "\(d.text)")
                 #expect(r.hadith(d.hadith) != nil)
             }
         }
+        for set in [DhikrSet.morning, .evening] { #expect(letters(r[set].first { $0.hadith == 5490 }!.text).hasPrefix(letters("اللهم بك"))) }
         let sayyid = r[.morning].first { $0.hadith == 5503 }!
         #expect(letters(sayyid.text).hasSuffix(letters("يغفر الذنوب إلا أنت")) && letters(sayyid.text).contains(letters("وأبوء لك بذنبي")))
     }

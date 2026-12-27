@@ -44,6 +44,13 @@ enum Sample {
         if let a = m.alert { m.show(a, for: 600) }
     }
 
+    static func reminders(_ m: AppModel) {
+        let shop = Color(hex: 0xF2A33A), work = Color(hex: 0x3E8BFF)
+        m.reminders.setPreview([(TaskItem(title: "كلّم المكتب", day: m.today, start: 15 * 60 + 30, end: 16 * 60), work), (TaskItem(title: "ادفع النت", day: m.today), shop)],
+                               lists: [.init(id: "a", title: "الشغل", color: work, canAdd: true), .init(id: "b", title: "البيت", color: shop, canAdd: true)])
+        m.prefs.showsReminders = true
+    }
+
     static let track = MusicService.Track(player: .music, id: "1", title: "اسم أغنية للتجربة", artist: "اسم الفنان", duration: 254, position: 96, isPlaying: true, updated: noon)
     static let lyrics = Lyrics.parse("[00:80.0]سطر أول للتجربة\n[00:90.0]سطر تاني للتجربة\n[00:95.0]السطر الشغال دلوقتي\n[01:50.0]سطر جاي بعده\n[02:00.0]وسطر كمان")
 }
@@ -90,6 +97,7 @@ enum Snapshot {
             ("read-prayer", open(.home) { m in m.read(.adhkar(.prayer)); for i in 0..<9 { for _ in 0..<Readings.all[.prayer][i].times { m.say(.prayer, i) } } }),
             ("read-white", open(.home) { m in m.prefs.look = .white; m.read(.adhkar(.evening)); for i in 0..<4 { for _ in 0..<3 { m.say(.evening, i) } } }),
             ("read-done", open(.home) { m in m.read(.adhkar(.evening)); for i in 0..<20 { for _ in 0..<3 where i < Readings.all[.evening].count { m.say(.evening, i) } } }),
+            ("reminders", open(.home) { Sample.reminders($0) }),
             ("ramadan", open(.home) { m in Sample.ramadan(m, 9) { $0[.asr].addingTimeInterval(1500) } }),
             ("ramadan-iftar", open(.home) { m in Sample.ramadan(m, 9) { $0[.maghrib].addingTimeInterval(600) } }),
             ("ramadan-night", open(.home) { m in Sample.ramadan(m, 9) { $0[.isha].addingTimeInterval(7200) } }),
@@ -141,6 +149,7 @@ enum Snapshot {
         }
         for p in SettingsPage.allCases {
             let m = Sample.model()
+            if p == .connections { Sample.reminders(m); m.prefs.mcp = true }
             write(SettingsDetail(model: m, page: p).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar_EG@numbers=latn")).background(Color(nsColor: .windowBackgroundColor)),
                   NSSize(width: 610, height: p == .youtube || p == .companion ? 560 : p == .worship ? 700 : 900), folder, "settings-\(p)", .darkAqua)
         }

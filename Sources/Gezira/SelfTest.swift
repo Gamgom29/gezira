@@ -111,7 +111,10 @@ enum SelfTest {
             if !s.isMoon, s.lift >= 0, let shot {
                 let k = CGFloat(shot.width) / model.screen.width, x = (model.screen.width - model.openSize.width) / 2 + s.x
                 let b = NSBitmapImageRep(cgImage: shot).colorAt(x: Int(x * k), y: Int((s.horizon - s.lift - 2) * k))?.brightnessComponent ?? 0
-                check("the sun is up on \(tab)", b > 0.9)
+                let sun = model.skyColors.sun, expected = max(sun.r, sun.g, sun.b)
+                // Its colour is dimmer at dusk.
+                print("     sun: \(b), expected \(expected)")
+                check("the sun is up on \(tab)", b > min(0.9, expected - 0.06))
             }
         }
         await click(tab: .home)
@@ -231,6 +234,58 @@ enum SelfTest {
         check("Ramadan can be turned off", model.fast == nil && model.ramadanDay == nil)
         model.prefs.ramadan = true
         model.show(.init(symbol: "x.circle", title: "", sound: false), for: 0.1); model.tick(Date()); await pause(500)
+
+        // The shortcut's opening, without taking the keyboard.
+        await move(0, 800, wait: 600)
+        c.toggleFromKeyboard(takesKeyboard: false); await pause(900)
+        check("the shortcut opens today and it stays with the pointer away", model.isOpen && c.isHeld && model.tab == .home)
+        c.toggleFromKeyboard(takesKeyboard: false); await pause(700)
+        check("the shortcut again closes it", !model.isOpen && !c.isHeld)
+        let key = HotKey(), accepted = key.set(Shortcut())
+        var none = Shortcut(); none.isEnabled = false; key.set(none)
+        check("the system accepts the shortcut", accepted)
+        check("the shortcut's name", Shortcut().name == "⌃⌥G")
+
+        // Reminders beside the island's own tasks, with sample data.
+        Sample.fill(model, Date()); Sample.reminders(model)
+        let reminder = model.reminders.tasks[0], own = model.records.tasks.count
+        model.toggleTask(reminder)
+        check("a reminder is ticked in its own place", model.reminders.tasks[0].isDone && model.records.tasks.count == own && model.allTasks(for: model.today).contains { $0.id == reminder.id })
+
+        // An AI app's calls, through the real socket and the real helper.
+        let line = FileManager.default.temporaryDirectory.appendingPathComponent("gz-\(getpid()).sock").path
+        let server = BridgeServer(path: line) { try model.answer($0, from: $1) }
+        server.setRunning(true)
+        let mode = (try? FileManager.default.attributesOfItem(atPath: line)[.posixPermissions]) as? Int
+        check("only this user can open the socket", mode == 0o600)
+        func ask(_ calls: [String]) async -> [[String: Any]] {
+            let input = calls.map { $0 + "\n" }.joined()
+            return await Task.detached {
+                let p = Process(), i = Pipe(), o = Pipe()
+                p.executableURL = URL(fileURLWithPath: Bundle.main.executablePath!)
+                p.arguments = ["--mcp"]; p.environment = ["GEZIRA_SOCKET": line]
+                p.standardInput = i; p.standardOutput = o
+                try? p.run()
+                i.fileHandleForWriting.write(Data(input.utf8)); try? i.fileHandleForWriting.close()
+                let out = o.fileHandleForReading.readDataToEndOfFile()
+                p.waitUntilExit()
+                return out.split(separator: 10).compactMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            }.value
+        }
+        func rpc(_ tool: String, _ arguments: String = "{}") -> String { #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"\#(tool)","arguments":\#(arguments)}}"# }
+        func text(_ r: [String: Any]) -> String { (((r["result"] as? [String: Any])?["content"] as? [[String: Any]])?.first?["text"] as? String) ?? "" }
+        let answers = await ask([#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"Tester"}}}"#,
+                                 #"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, rpc("get_day"),
+                                 rpc("add_tasks", #"{"tasks":[{"title":"من الـAI","start":"10:00","end":"11:00"}]}"#), rpc("start_focus", #"{"minutes":10}"#)])
+        check("the AI connection answers each call once", answers.count == 4)
+        check("the AI reads the day", answers.count == 4 && text(answers[1]).contains("كلّم المكتب") && text(answers[1]).contains("المغرب"))
+        check("the AI adds a task", model.records.tasks.contains { $0.title == "من الـAI" && $0.start == 600 && $0.end == 660 } && model.alert?.detail == "Tester")
+        check("the AI starts focus", model.pomodoro.countdown.isRunning && model.pomodoro.countdown.duration == 600)
+        model.pomodoro.reset(model.prefs.focus)
+        server.setRunning(false)
+        let off = await ask([rpc("get_day")])
+        check("turned off, it says so and nothing is left behind", off.first.map { text($0).contains("not reachable") } == true && !FileManager.default.fileExists(atPath: line))
+        model.prefs.showsReminders = false; model.show(.init(symbol: "x.circle", title: "", sound: false), for: 0.1); await pause(500)
 
         // Closed states
         model.toggleTimer(); await pause(700)

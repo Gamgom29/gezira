@@ -17,7 +17,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.7.0</string>
+	<string>0.8.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
@@ -43,6 +43,10 @@
 	<string>جزيرة بتعرض مواعيدك في النوتش وبتفكّرك قبلها.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>جزيرة بتعرض مواعيدك في النوتش وبتفكّرك قبلها.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>جزيرة بتعرض تذكيراتك على خط اليوم، وبتعلّم عليها وتضيف لها لما تطلب.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>جزيرة بتعرض تذكيراتك على خط اليوم، وبتعلّم عليها وتضيف لها لما تطلب.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>جزيرة بتفتح الكاميرا كمراية في النوتش، وبتقفلها أول ما تسيب التاب.</string>
 	<key>NSHighResolutionCapable</key>

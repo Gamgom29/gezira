@@ -2,7 +2,7 @@
 """Fetches the verses, hadiths and adhkar the app shows, and writes Sources/GeziraCore/ReadingsData.swift.
 
 Only the choice is made here. Every text comes from QuranEnc.com and HadeethEnc.com unchanged; a dhikr is
-an exact quotation from its hadith or verse, and the script stops if it is not found there.
+an exact quotation from its hadith, the hadith's explanation or a verse, and the script stops if it is not found there.
 HadeethEnc shows no version number for its Arabic edition, so the date of fetching stands in for it. Run it again to take the sources' newer versions.
 """
 import datetime, json, re, sys, urllib.request
@@ -28,7 +28,7 @@ BOTH = [("6093", "بسم الله الذي لا يضر", "وهو السميع ا
         ("5485", "اللهم إني أسألك العافية", "من تحتي", 1)]
 SETS = {
     "morning": [("5490", "اللهم بك أصبحنا", "وإليك النشور", 1)] + BOTH + [("5508", "سبحان الله وبحمده", "ومداد كلماته", 3)] + [(a, b, c, d, "6082") for a, b, c, d in THREE],
-    "evening": [("5490", "بك أمسينا، وبك أصبحنا", "وإليك النشور", 1)] + BOTH + [("66086", "أعوذ بكلمات الله", "ما خلق", 3)] + [(a, b, c, d, "6082") for a, b, c, d in THREE],
+    "evening": [("5490", "اللهم بك أمسينا، وبك أصبحنا", "وإليك المصير", 1)] + BOTH + [("66086", "أعوذ بكلمات الله", "ما خلق", 3)] + [(a, b, c, d, "6082") for a, b, c, d in THREE],
     "prayer": [("10947", "أستغفر الله", "أستغفر الله", 3), ("10947", "اللهم أنت السلام", "والإكرام", 1),
                ("65102", "لا إله إلا الله وحده", "منك الجد", 1), ("6203", "لا إله إلا الله وحده", "كره الكافرون", 1),
                ("3518", "اللهم أعني", "عبادتك", 1),
@@ -105,7 +105,9 @@ def main():
         elif int(src) in SURAHS:
             text = " ۝ ".join(v["text"] for v in surahs[int(src)])
         else:
-            text = quote(hadiths[src]["text"], first, last)
+            # The evening's words start without اللهم in this hadith; its explanation gives them in full.
+            h = hadiths[src]
+            text = quote(h["explanation" if letters(first)[0] not in letters(h["text"])[0] else "text"], first, last)
         return {"text": text, "times": times, "hadith": int(proof), "isQuran": src in extra or src.isdigit() and int(src) in SURAHS}
 
     for v in verses:

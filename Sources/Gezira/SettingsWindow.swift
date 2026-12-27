@@ -4,17 +4,17 @@ import GeziraCore
 import SwiftUI
 
 enum SettingsPage: CaseIterable, Identifiable {
-    case general, clock, worship, habits, history, companion, youtube
+    case general, connections, clock, worship, habits, history, companion, youtube
     var id: Self { self }
     var title: String {
         switch self {
-        case .general: "عام"; case .clock: "الساعة"; case .worship: "العبادات"; case .habits: "العادات"
+        case .general: "عام"; case .connections: "الربط"; case .clock: "الساعة"; case .worship: "العبادات"; case .habits: "العادات"
         case .history: "السجل"; case .companion: "الرفيق"; case .youtube: "يوتيوب"
         }
     }
     var symbol: String {
         switch self {
-        case .general: "gearshape.fill"; case .clock: "clock.fill"; case .worship: "sparkles"; case .habits: "checkmark.seal.fill"
+        case .general: "gearshape.fill"; case .connections: "link"; case .clock: "clock.fill"; case .worship: "sparkles"; case .habits: "checkmark.seal.fill"
         case .history: "chart.bar.fill"; case .companion: "face.smiling"; case .youtube: "play.rectangle.fill"
         }
     }
@@ -71,6 +71,7 @@ struct SettingsDetail: View {
         Group {
             switch page {
             case .general: GeneralPage(model: model)
+            case .connections: ConnectionsPage(model: model)
             case .clock: ClockPage(model: model)
             case .worship: WorshipPage(model: model)
             case .habits: HabitsPage(model: model)
@@ -101,6 +102,15 @@ private struct GeneralPage: View {
                                                  set: { if $0 { model.prefs.hiddenWidgets.remove(w) } else { model.prefs.hiddenWidgets.insert(w) } }))
                 }
             }
+            Section("الكيبورد") {
+                Toggle(isOn: $model.prefs.shortcut.isEnabled) { Text("افتح جزيرة باختصار"); Text("بيفتح «يومي» والمؤشر في خانة التاسك. Esc بيقفل.") }
+                LabeledContent {
+                    ShortcutRecorder(model: model)
+                } label: {
+                    Text("الاختصار")
+                    if model.shortcutFailed { Text("الماك رفض الاختصار ده. جرّب غيره.").foregroundStyle(Color.bad) }
+                }
+            }
             Section("مواقيت الصلاة") {
                 Picker("المدينة", selection: $model.prefs.cityID) { ForEach(City.all) { Text($0.name).tag($0.id) } }
             }
@@ -128,6 +138,103 @@ private struct GeneralPage: View {
                 Button("اقفل جزيرة") { NSApp.terminate(nil) }
             }
         }
+    }
+}
+
+// MARK: Connections
+
+private struct ConnectionsPage: View {
+    @Bindable var model: AppModel
+    @State private var copied: String?
+    @State private var claude: String?
+
+    var body: some View {
+        let r = model.reminders
+        Form {
+            Section("تذكيرات Apple") {
+                Toggle(isOn: Binding(get: { model.prefs.showsReminders }, set: { on in
+                    if on, !r.hasAccess, !r.isDenied { r.requestAccess { model.prefs.showsReminders = r.hasAccess } } else { model.prefs.showsReminders = on }
+                })) {
+                    Text("اعرض التذكيرات مع التاسكات")
+                    Text("اللي ليها ساعة على الخط، والباقي تحته. اللي تعلّم عليه بيتعلّم على الآيفون لو القايمة على iCloud.")
+                }
+                .disabled(r.isDenied)
+                if r.isDenied {
+                    LabeledContent("الإذن مقفول من إعدادات الماك") {
+                        Button("افتح الإعدادات") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")!) }
+                    }
+                }
+                if model.prefs.showsReminders, r.hasAccess {
+                    ForEach(r.lists) { l in
+                        Toggle(isOn: Binding(get: { !model.prefs.hiddenReminderLists.contains(l.id) },
+                                             set: { if $0 { model.prefs.hiddenReminderLists.remove(l.id) } else { model.prefs.hiddenReminderLists.insert(l.id) } })) {
+                            HStack(spacing: 7) { Circle().fill(l.color).frame(width: 9, height: 9); Text(l.title) }
+                        }
+                        // Else a task added there would vanish.
+                        .disabled(l.id == model.prefs.newTaskList)
+                    }
+                    Picker(selection: Binding(get: { r.lists.contains { $0.id == model.prefs.newTaskList } ? model.prefs.newTaskList : "" }, set: { id in
+                        model.prefs.hiddenReminderLists.remove(id)
+                        model.prefs.newTaskList = id
+                    })) {
+                        Text("جزيرة").tag("")
+                        ForEach(r.lists.filter(\.canAdd)) { Text($0.title).tag($0.id) }
+                    } label: { Text("التاسك الجديدة تتحفظ في"); Text("في التذكيرات بيتحفظ وقت البداية بس، لأن التذكير ملوش نهاية.") }
+                }
+            }
+            Section("الـAI") {
+                Toggle(isOn: $model.prefs.mcp) {
+                    Text("اسمح لتطبيقات الـAI تستخدم جزيرة")
+                    Text("زي Claude على الماك، عن طريق MCP. تقدر تقرا المواقيت والتاسكات والأوقات المشغولة من غير أسماء المواعيد، وتضيف تاسكات وتعلّم عليها، وتشغّل التركيز، وتطلّع تنبيه. ما تقدرش تمسح حاجة. اللي بتقراه بيوصل لشركة الـAI اللي بتستخدمه.")
+                }
+                if model.prefs.mcp {
+                    if Self.program.contains("/AppTranslocation/") {
+                        Text("انقل جزيرة لفولدر Applications وافتحها من هناك الأول، عشان مكانها ما يتغيرش.").foregroundStyle(Color.bad)
+                    } else {
+                        setup("Claude Code", "انسخ الأمر وشغّله في الترمنال.", Self.command)
+                        if FileManager.default.fileExists(atPath: Self.claudeFile.deletingLastPathComponent().path) {
+                            LabeledContent { Button("اربط") { claude = Self.connectClaude() } } label: {
+                                Text(verbatim: "\u{200F}Claude Desktop")
+                                Text(claude ?? "بيضيف جزيرة لملف إعداد Claude، وبيسيب الباقي زي ما هو.")
+                            }
+                        }
+                        setup("تطبيق تاني بيدعم MCP", "انسخ الإعداد. لو ملف التطبيق فيه mcpServers، ضيف جزء gezira جواه.", Self.config)
+                    }
+                }
+            }
+        }
+    }
+
+    private func setup(_ name: String, _ help: String, _ text: String) -> some View {
+        LabeledContent {
+            Button(copied == name ? "اتنسخ" : "انسخ") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                copied = name
+            }
+        } label: { Text(verbatim: "\u{200F}" + name); Text(help) }
+    }
+
+    private static let program = Bundle.main.executablePath ?? ""
+    private static var command: String { "claude mcp add --scope user gezira -- '\(program.replacingOccurrences(of: "'", with: "'\\''"))' --mcp" }
+    private static let claudeFile = JSONFile<Int>.folder.deletingLastPathComponent().appendingPathComponent("Claude/claude_desktop_config.json")
+
+    /// What to tell the user.
+    private static func connectClaude() -> String {
+        let exists = FileManager.default.fileExists(atPath: claudeFile.path), old = try? Data(contentsOf: claudeFile)
+        guard !exists || old != nil, let new = try? MCP.settings(old, adding: program) else { return "ملف إعداد Claude فيه خطأ ومش مقروء، فما غيّرتش فيه حاجة. صلّحه من Claude: الإعدادات، Developer، ثم Edit Config." }
+        do {
+            if let old { try old.write(to: claudeFile.deletingPathExtension().appendingPathExtension("before-gezira.json"), options: .atomic) }
+            try new.write(to: claudeFile, options: .atomic)
+            // It can hold other servers' keys.
+            for f in [claudeFile, claudeFile.deletingPathExtension().appendingPathExtension("before-gezira.json")] { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f.path) }
+            return "اتربط. اقفل Claude خالص (⌘Q) وافتحه تاني."
+        } catch { return "ما قدرتش أكتب في ملف إعداد Claude." }
+    }
+
+    private static var config: String {
+        let o: [String: Any] = ["mcpServers": ["gezira": ["command": program, "args": ["--mcp"]]]]
+        return (try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .withoutEscapingSlashes])).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 }
 
