@@ -6,7 +6,7 @@
 
 An Arabic-first dynamic island for the Mac. Hover the notch and it opens into the sky over your city, with your day laid out on the horizon: prayer times, tasks, habits, calendar, music, Quran radio, focus timer, files and small tools. Written in Swift and SwiftUI with no third-party libraries.
 
-[![The story of the sun that lives in the notch. Press to watch.](docs/video/preview.webp)](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4)
+https://github.com/user-attachments/assets/4825c6d8-744c-48c2-a398-204814b711db
 
 **[▶ Watch the video with sound](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4)** (51 seconds, in Egyptian Arabic)
 
