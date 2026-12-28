@@ -8,7 +8,7 @@ An Arabic-first dynamic island for the Mac. Hover the notch and it opens into th
 
 https://github.com/user-attachments/assets/4825c6d8-744c-48c2-a398-204814b711db
 
-**[▶ Watch the video with sound](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4)** (51 seconds, in Egyptian Arabic)
+The story takes 51 seconds, in Egyptian Arabic. If it does not play here, [open it on its own](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4).
 
 ![Today: the sun, the prayers and the tasks on one horizon](docs/screenshots/home.png)
 

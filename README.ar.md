@@ -10,7 +10,7 @@
 
 https://github.com/user-attachments/assets/4825c6d8-744c-48c2-a398-204814b711db
 
-**[▶ اتفرج على الفيديو بالصوت](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4)** (51 ثانية)
+الحكاية 51 ثانية. لو ما اشتغلتش هنا، [افتحها لوحدها](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4).
 
 ![يومي: الشمس والصلاة والتاسكات على خط واحد](docs/screenshots/home.png)
 
