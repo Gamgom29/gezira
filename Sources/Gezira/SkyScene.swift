@@ -179,7 +179,8 @@ private struct Landscape: View, Animatable {
                 }
 
                 if !onLine {
-                    ZStack { disc(sun, center, shadow: radius * 0.8) }.frame(width: w, height: horizon).clipped()
+                    // As one picture: else the disc vanishes when its shadow reaches the line while the island stays open.
+                    ZStack { disc(sun, center, shadow: radius * 0.8) }.frame(width: w, height: horizon).compositingGroup().clipped()
                 }
 
                 if isCalling { CallGlow(color: Color(colors.low), y: horizon) .transition(.opacity) }

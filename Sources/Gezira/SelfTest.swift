@@ -214,6 +214,13 @@ enum SelfTest {
         model.prefs.prayerAlerts = true; model.tick(Date())
         model.setPreview(sunAt: day[.dhuhr].addingTimeInterval(3600)); await pause(1500)
         capture(c.panel, folder, "horizon-open-noon")
+        // The island stays open while the sun goes down to the line.
+        model.setPreview(sunAt: day[.maghrib].addingTimeInterval(-45 * 60)); await pause(1500)
+        if let shot = capture(c.panel, folder, "horizon-open-low") {
+            let s = model.scene, k = CGFloat(shot.width) / model.screen.width, left = (model.screen.width - model.openSize.width) / 2, rep = NSBitmapImageRep(cgImage: shot)
+            func light(_ dx: CGFloat) -> CGFloat { rep.colorAt(x: Int((left + s.x + dx) * k), y: Int((s.horizon - s.lift + 3) * k))?.brightnessComponent ?? 0 }
+            check("the sun stays as it goes down", light(3) - light(24) > 0.12)
+        }
         await move(0, 800, wait: 1200)
 
         // Ramadan, on a day of 1448.
