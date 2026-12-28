@@ -8,9 +8,9 @@
 
 نوتش الماك بيتفرد لما تقف عليه ويوريك سما مدينتك دلوقتي، ويومك كله على خط الأفق: الصلاة والتاسكات والعادات والكالندر والميوزك وإذاعة القرآن والتركيز والملفات. معمولة بـ Swift و SwiftUI من غير أي مكتبات خارجية.
 
-[![حكاية الشمس اللي ساكنة في النوتش. اضغط واتفرج.](docs/video/preview.webp)](docs/video/gezira.mp4)
+[![حكاية الشمس اللي ساكنة في النوتش. اضغط واتفرج.](docs/video/preview.webp)](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4)
 
-**[▶ اتفرج على الفيديو بالصوت](docs/video/gezira.mp4)** (51 ثانية)
+**[▶ اتفرج على الفيديو بالصوت](https://cdn.jsdelivr.net/gh/Gamgom29/gezira@4265a17/docs/video/gezira.mp4)** (51 ثانية)
 
 ![يومي: الشمس والصلاة والتاسكات على خط واحد](docs/screenshots/home.png)
 
