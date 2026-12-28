@@ -152,7 +152,9 @@ public sealed class JsonFile<T>(string path) where T : class, new()
 
 public static class Log
 {
-    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gezira");
+    /// <summary>GEZIRA_NAME keeps a trial apart from the real app: its data, its single copy and starting with Windows.</summary>
+    public static readonly string Name = Environment.GetEnvironmentVariable("GEZIRA_NAME") is { Length: > 0 } n ? n : "Gezira";
+    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
     /// <summary>Problems only, and never what the user wrote or copied.</summary>
     public static void Write(string line)
     {

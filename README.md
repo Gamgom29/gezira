@@ -48,9 +48,15 @@ A thin line of sky sits under the notch, with the sun where it really is in your
 
 ## Install
 
+### Windows
+
+Download [`Gezira-Setup.exe`](https://github.com/Gamgom29/gezira/releases/download/windows-v0.1.0/Gezira-Setup.exe) and open it: it installs and opens the island by itself. If a blue window says **Windows protected your PC**, press **More info**, then **Run anyway**. [All the steps](windows/README.md#install)
+
+### Mac
+
 Needs macOS 14 or later. Macs without a notch get a notch-sized island at the top of the main display.
 
-### Download
+**Download**
 
 1. Get `Gezira.zip` from the [latest release](https://github.com/Gamgom29/gezira/releases/latest), unzip it and move `Gezira.app` to Applications.
 2. Open it. macOS will refuse the first time, because the app is not notarized by Apple.
@@ -58,7 +64,7 @@ Needs macOS 14 or later. Macs without a notch get a notch-sized island at the to
 
 If you would rather not run an app that Apple has not checked, build it yourself.
 
-### Build it yourself
+**Build it yourself**
 
 Needs Xcode 26 (Swift 6.2 is the version it is built with).
 

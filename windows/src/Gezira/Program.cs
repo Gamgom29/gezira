@@ -14,9 +14,11 @@ public static class Program
         if (Environment.GetEnvironmentVariable("GEZIRA_BENCH") is { Length: > 0 } file) return Bench.Run(file);
 
         // A second copy would draw a second island on top of the first. It asks the first for its settings instead.
-        using var one = new Mutex(true, @"Local\Gezira.One", out var isFirst);
-        using var knock = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Gezira.Settings");
+        using var one = new Mutex(true, $@"Local\{Log.Name}.One", out var isFirst);
+        using var knock = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\{Log.Name}.Settings");
         if (!isFirst) { knock.Set(); return 0; }
+        // The installer sets it before it replaces the files.
+        using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\{Log.Name}.Quit");
 
         var app = NewApp();
         var model = new AppModel(DateTimeOffset.Now, true);
@@ -33,6 +35,7 @@ public static class Program
         model.Start();
         using var tray = Tray(model, island, Settings);
         ThreadPool.RegisterWaitForSingleObject(knock, (_, _) => app.Dispatcher.BeginInvoke(() => Settings(SettingsPage.General)), null, -1, false);
+        ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => app.Dispatcher.BeginInvoke(() => app.Shutdown()), null, -1, true);
         app.SessionEnding += (_, _) => model.SaveNow();
         app.Exit += (_, _) => model.Stop();
         if (!model.Prefs.HasStarted && !args.Contains("--quiet")) { model.Set(p => p.HasStarted = true); Settings(SettingsPage.General); }

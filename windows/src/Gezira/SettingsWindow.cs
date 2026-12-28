@@ -157,8 +157,8 @@ public sealed class SettingsWindow : Window
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private static bool LaunchesAtLogin
     {
-        get { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Gezira") is string s && s.Contains(Environment.ProcessPath!, StringComparison.OrdinalIgnoreCase); }
-        set { using var k = Registry.CurrentUser.CreateSubKey(RunKey); if (value) k.SetValue("Gezira", $"\"{Environment.ProcessPath}\" --quiet"); else k.DeleteValue("Gezira", false); }
+        get { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue(Log.Name) is string s && s.Contains(Environment.ProcessPath!, StringComparison.OrdinalIgnoreCase); }
+        set { using var k = Registry.CurrentUser.CreateSubKey(RunKey); if (value) k.SetValue(Log.Name, $"\"{Environment.ProcessPath}\" --quiet"); else k.DeleteValue(Log.Name, false); }
     }
 
     private static IEnumerable<UIElement?> General(Ui u)

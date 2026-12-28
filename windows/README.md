@@ -10,25 +10,29 @@ Everything has its place in it: today with tasks and habits, prayer times, Ramad
 
 ![Prayer, music, focus and tools](docs/pages.png)
 
-## Build it
+## Install
 
-There is no download yet. Install the .NET 10 SDK once:
+1. Download [`Gezira-Setup.exe`](https://github.com/Gamgom29/gezira/releases/download/windows-v0.1.0/Gezira-Setup.exe).
+2. Open it. It installs and opens the island by itself, in a few seconds. There is nothing to choose, and it does not ask for an administrator.
+3. Look at the top middle of the screen and rest the pointer on the island.
 
-```powershell
-winget install Microsoft.DotNet.SDK.10
-```
+**If Windows stops it:** the app is not signed with a paid certificate, so Windows does not know it yet.
 
-Then, from the folder of this repository:
+- The browser says the file is not commonly downloaded: open the menu beside it and choose **Keep**.
+- A blue window says **Windows protected your PC**: press **More info**, then **Run anyway**.
+- With Smart App Control on, Windows 11 refuses unsigned apps and offers no way around it. Then the app cannot be used on that computer.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File windows\build.ps1
-```
+If you would rather not run an unsigned app, [build it yourself](#build-it-yourself).
 
-It makes the folder `windows\build\Gezira`. Open `Gezira.exe` in it; keep the files together. It runs without .NET. It is not signed, so Windows may warn before opening a copy that came from another computer.
+**To start it with Windows:** the last switch in **Settings → عام**.
 
-The first start takes some seconds longer, while Windows checks the new files. YouTube needs the WebView2 runtime, which Windows 11 already has.
+**To update:** download the new installer and open it. Your tasks and settings stay.
 
-To start it with Windows, turn on the last switch in **Settings → عام**.
+**To remove it:** Windows **Settings → Apps → Installed apps → Gezira → Uninstall**. It asks whether to delete your tasks and settings too.
+
+Prefer not to install? Get `Gezira-Windows.zip` from [the same page](https://github.com/Gamgom29/gezira/releases/tag/windows-v0.1.0), unzip it all, and open `Gezira.exe` in the folder.
+
+It needs 64-bit Windows 11, or Windows 10 version 2004 or later. YouTube also needs WebView2, which Windows 11 already has.
 
 ## Use
 
@@ -66,21 +70,37 @@ There is no account and no tracking.
 - The app goes online for radio, YouTube, your calendar links and lyrics. For lyrics it sends the name of the song and the artist to [lrclib.net](https://lrclib.net). Prayer times are calculated on your computer.
 - With the AI connection on, what the AI app reads (prayer times, tasks, and when you are busy, without titles) goes to the company behind it.
 
-To remove the app, turn off starting with Windows, quit, and delete its folder and the two above.
-
 ## Good to know
 
 - The interface is in Egyptian Arabic only.
 - It shows on the main display only.
 - This is the first version, tested on one Windows 11 laptop at 100% and 125% scaling. The camera, sharing, more than one display and Windows 10 have not been tried yet.
 
+## Build it yourself
+
+Install the .NET 10 SDK once:
+
+```powershell
+winget install Microsoft.DotNet.SDK.10
+```
+
+Then, from the folder of this repository:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\build.ps1
+```
+
+It makes `windows\build\Gezira\Gezira.exe`; keep the files of the folder together. With `-Release` at the end it makes the installer and the zip instead.
+
 ## Development
 
 - `src/Gezira.Core`: prayer times, sky, records and the AI connection, without any interface. Verses and adhkar are read from the Mac source, so there is one copy.
 - `src/Gezira`: the app. `IslandWindow.cs` is the window and when it opens, `AppModel.cs` the state, `Scene.cs` the sky, `Pages/` the pages and `Services/` what talks to Windows and the internet.
 - The window does not use WPF's `AllowsTransparency`, which copies every frame back from the graphics card and made the motion slow. See `Native.MakeClear`.
+- `src/Gezira.Setup`: the installer and the uninstaller. They use .NET Framework 4.8, which is part of Windows, so they need nothing themselves.
 - `tests/Gezira.Core.Tests`: `dotnet test windows\tests\Gezira.Core.Tests`
 - Set `GEZIRA_SNAPSHOT` to a folder and start the app to get a picture of every page with sample data. `GEZIRA_ONLY=home,prayer` limits it to some.
+- Set `GEZIRA_NAME` to another name to try the app or the installer apart from the real one and its data.
 - Set `GEZIRA_BENCH` to a file and start the app to measure how smoothly the island opens, turns its pages and closes.
 
 ## Licence

@@ -68,7 +68,7 @@ public sealed class WebHost : Window
     {
         try
         {
-            var folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gezira", "Web");
+            var folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Log.Name, "Web");
             await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, folder, new() { AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required" }));
         }
         catch (Exception e) when (e is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or IOException or UnauthorizedAccessException)
