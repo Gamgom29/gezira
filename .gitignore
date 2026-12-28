@@ -3,3 +3,6 @@ build/
 .DS_Store
 .swiftpm/
 __pycache__/
+bin/
+obj/
+windows/build/
