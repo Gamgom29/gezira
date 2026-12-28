@@ -4,7 +4,7 @@
 
 # جزيرة
 
-**[Read it in English](README.md)**
+**[Read it in English](README.md)** · **[جزيرة للويندوز](windows/README.ar.md)**
 
 نوتش الماك بيتفرد لما تقف عليه ويوريك سما مدينتك دلوقتي، ويومك كله على خط الأفق: الصلاة والتاسكات والعادات والكالندر والميوزك وإذاعة القرآن والتركيز والملفات. معمولة بـ Swift و SwiftUI من غير أي مكتبات خارجية.
 
@@ -50,9 +50,15 @@ https://github.com/user-attachments/assets/4825c6d8-744c-48c2-a398-204814b711db
 
 ## التثبيت
 
+### الويندوز
+
+نزّل [`Gezira-Setup.exe`](https://github.com/Gamgom29/gezira/releases/download/windows-v0.1.0/Gezira-Setup.exe) وافتحه: هيسطّب جزيرة ويفتحها لوحده. لو ظهرت شاشة زرقا فيها **Windows protected your PC**، اضغط **More info** وبعدها **Run anyway**. [الخطوات كلها](windows/README.ar.md#التسطيب)
+
+### الماك
+
 محتاج macOS 14 أو أحدث. لو الماك من غير نوتش، الجزيرة بتظهر بنفس الحجم فوق في نص الشاشة.
 
-### تحميل جاهز
+**تحميل جاهز**
 
 1. حمّل `Gezira.zip` من [آخر إصدار](https://github.com/Gamgom29/gezira/releases/latest)، وفكّه، وانقل `Gezira.app` لفولدر Applications.
 2. افتحه. الماك هيرفض أول مرة لأن التطبيق مش متوثّق من Apple.
@@ -60,7 +66,7 @@ https://github.com/user-attachments/assets/4825c6d8-744c-48c2-a398-204814b711db
 
 لو مش مرتاح تشغّل تطبيق Apple ما راجعتهوش، ابنيه بنفسك.
 
-### ابنيه بنفسك
+**ابنيه بنفسك**
 
 محتاج Xcode 26.
 

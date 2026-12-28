@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The verses, hadiths and adhkar live in one place for both systems, and are never retyped. -->
+    <EmbeddedResource Include="..\..\..\Sources\GeziraCore\ReadingsData.swift" LogicalName="readings" />
+    <InternalsVisibleTo Include="Gezira.Core.Tests" />
+  </ItemGroup>
+</Project>
