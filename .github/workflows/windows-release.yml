@@ -1,0 +1,27 @@
+# Pushing a tag such as windows-v0.1.0 tests, builds and publishes the Windows app.
+name: Windows release
+on:
+  push:
+    tags: ['windows-v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test and build
+        shell: powershell
+        run: .\windows\build.ps1 -Release
+      # A pre-release never becomes the latest one, which the Mac download points to.
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^windows-v', ''
+          gh release create $env:GITHUB_REF_NAME windows/build/Gezira-Setup.exe windows/build/Gezira-Windows.zip --verify-tag --prerelease --title "Gezira for Windows $version" --notes-file windows/release-notes.md

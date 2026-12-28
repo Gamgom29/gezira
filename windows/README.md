@@ -99,6 +99,7 @@ It makes `windows\build\Gezira\Gezira.exe`; keep the files of the folder togethe
 - The window does not use WPF's `AllowsTransparency`, which copies every frame back from the graphics card and made the motion slow. See `Native.MakeClear`.
 - `src/Gezira.Setup`: the installer and the uninstaller. They use .NET Framework 4.8, which is part of Windows, so they need nothing themselves.
 - `tests/Gezira.Core.Tests`: `dotnet test windows\tests\Gezira.Core.Tests`
+- To publish a release, set the version in the two project files, write `windows/release-notes.md`, and push a tag such as `windows-v0.1.0`. GitHub tests, builds and publishes it.
 - Set `GEZIRA_SNAPSHOT` to a folder and start the app to get a picture of every page with sample data. `GEZIRA_ONLY=home,prayer` limits it to some.
 - Set `GEZIRA_NAME` to another name to try the app or the installer apart from the real one and its data.
 - Set `GEZIRA_BENCH` to a file and start the app to measure how smoothly the island opens, turns its pages and closes.
